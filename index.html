@@ -3075,35 +3075,62 @@ function renderTvChart(fitContent = true) {
   if (state.showForecast && s) {
     const fc = calcPriceForecast(state.candles, s, state.tf);
     s.forecast = fc;
+
+    // Check if forecast should show "loading" state:
+    // Auto-AI is enabled but no valid AI cache yet → forecast is provisional
+    const tickerKey = state.ticker;
+    const hasAiCache = getValidAiCache(tickerKey);
+    const isAiLoading = state.aiInFlight && state.aiInFlight[tickerKey];
+    const showLoadingForecast = state.cfg.autoAi && !hasAiCache && !isAiLoading;
+
     if (fc) {
-      tvForecastMidSeries.applyOptions({ color: fc.lineColor });
+      // Use loading color (neutral gray) if AI not loaded yet and auto-AI is on
+      const forecastColor = showLoadingForecast ? '#6b7a94' : fc.lineColor;
+      tvForecastMidSeries.applyOptions({ color: forecastColor, lineStyle: showLoadingForecast ? LightweightCharts.LineStyle.Dotted : LightweightCharts.LineStyle.Dashed });
+
       const bandColor = fc.direction === 'UP'
         ? 'rgba(0, 230, 118, 0.32)'
         : (fc.direction === 'DOWN' ? 'rgba(255, 82, 82, 0.32)' : 'rgba(240, 185, 11, 0.32)');
-      tvForecastUpperSeries.applyOptions({ color: bandColor });
-      tvForecastLowerSeries.applyOptions({ color: bandColor });
+      // Dim bands during loading
+      const bandAlpha = showLoadingForecast ? 0.12 : 0.32;
+      const bandColorAdjusted = showLoadingForecast
+        ? `rgba(107, 122, 148, ${bandAlpha})`
+        : bandColor;
+      tvForecastUpperSeries.applyOptions({ color: bandColorAdjusted });
+      tvForecastLowerSeries.applyOptions({ color: bandColorAdjusted });
 
       tvForecastMidSeries.setData(fc.midPts);
       tvForecastUpperSeries.setData(fc.upperPts);
       tvForecastLowerSeries.setData(fc.lowerPts);
 
       const fcMarkers = [];
-      if (fc.plannedEntryPt) {
+      if (!showLoadingForecast) {
+        if (fc.plannedEntryPt) {
+          fcMarkers.push({
+            time: fc.plannedEntryPt.time,
+            position: 'belowBar',
+            color: '#29b6f6',
+            shape: 'arrowUp',
+            text: 'План вход'
+          });
+        }
+        if (fc.plannedExitPt) {
+          fcMarkers.push({
+            time: fc.plannedExitPt.time,
+            position: 'aboveBar',
+            color: '#00e676',
+            shape: 'circle',
+            text: `Цель ~${fmtPrice(fc.endPrice)}`
+          });
+        }
+      } else {
+        // Show "loading AI" marker at end of forecast
         fcMarkers.push({
-          time: fc.plannedEntryPt.time,
-          position: 'belowBar',
-          color: '#29b6f6',
-          shape: 'arrowUp',
-          text: 'План вход'
-        });
-      }
-      if (fc.plannedExitPt) {
-        fcMarkers.push({
-          time: fc.plannedExitPt.time,
+          time: fc.midPts[fc.midPts.length - 1].time,
           position: 'aboveBar',
-          color: '#00e676',
+          color: '#6b7a94',
           shape: 'circle',
-          text: `Цель ~${fmtPrice(fc.endPrice)}`
+          text: '⏳ Ждём ИИ-процессинг...'
         });
       }
       tvForecastMidSeries.setMarkers(fcMarkers);
@@ -3569,6 +3596,7 @@ async function loadAiForCurrentTicker(force = false) {
   body.innerHTML = `<div class="hint-text">⏳ Автоматически читаем свежие новости (MOEX, РБК, Интерфакс, Smart-Lab) и строим ИИ-прогноз Gemini по <b>${escapeHtml(ticker)}</b>... (3–7 сек)</div>`;
   if (btn) btn.disabled = true;
   renderOptimalPointsCard();
+  drawChart(false); // Immediately show loading state on forecast line
 
   try {
     const s = state.signal || {};
@@ -3640,11 +3668,22 @@ function renderOptimalPointsCard() {
   const fc = calcPriceForecast(state.candles, s, state.tf);
   s.forecast = fc;
 
+  // Check if forecast should show "loading" state
+  const tickerKey = state.ticker;
+  const hasAiCache = getValidAiCache(tickerKey);
+  const isAiLoading = state.aiInFlight && state.aiInFlight[tickerKey];
+  const showLoadingForecast = state.cfg.autoAi && !hasAiCache && !isAiLoading;
+
   if (fc && $('fcDirBadge')) {
     const dirEl = $('fcDirBadge');
-    dirEl.textContent = fc.dirLabel;
-    dirEl.className = fc.direction === 'UP' ? 'up' : (fc.direction === 'DOWN' ? 'down' : 'neutral');
-    const aiTag = fc.usedAi ? ` · 🤖 учтён ИИ-фон (${fc.aiSent > 0 ? '+' : ''}${fc.aiSent}/10)` : (state.aiInFlight[state.ticker] ? ' · ⏳ подгружаем ИИ-новости...' : '');
+    if (showLoadingForecast) {
+      dirEl.textContent = '⏳ Прогноз загружается... (ждём ИИ-новостные данные)';
+      dirEl.className = 'neutral';
+    } else {
+      dirEl.textContent = fc.dirLabel;
+      dirEl.className = fc.direction === 'UP' ? 'up' : (fc.direction === 'DOWN' ? 'down' : 'neutral');
+    }
+    const aiTag = fc.usedAi ? ` · 🤖 учтён ИИ-фон (${fc.aiSent > 0 ? '+' : ''}${fc.aiSent}/10)` : (state.aiInFlight[state.ticker] ? ' · ⏳ подгружаем ИИ-новости...' : (showLoadingForecast ? ' · ⏳ авто-ИИ включён, ждём данные...' : ''));
     $('fcDetails').innerHTML =
       `Ожидаемая цена: <b style="color:var(--text-main);">${fmtPrice(fc.endPrice)} ₽</b> · Коридор: ${fmtPrice(fc.endLower)} – ${fmtPrice(fc.endUpper)} ₽${aiTag}<br>` +
       `Безубыток от входа (с комиссией Сбера): <b style="color:var(--gold);">${fmtPrice(op.breakeven)} ₽</b>`;
