@@ -1,0 +1,4593 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="СберСигнал Pro">
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png">
+<title>СберСигнал Pro v16 — Терминал MOEX</title>
+<style>
+  :root {
+    --bg-main: #0b0e17;
+    --bg-panel: #131722;
+    --bg-card: #1a1f2e;
+    --bg-hover: #23293a;
+    --border: #262c3d;
+    --text-main: #e2e8f0;
+    --text-muted: #848e9c;
+    --green: #26a69a;
+    --green-bright: #00e676;
+    --green-bg: rgba(38, 166, 154, 0.14);
+    --red: #ef5350;
+    --red-bright: #ff5252;
+    --red-bg: rgba(239, 83, 80, 0.14);
+    --gold: #f0b90b;
+    --gold-bg: rgba(240, 185, 11, 0.14);
+    --blue: #2962ff;
+    --blue-bg: rgba(41, 98, 255, 0.16);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  }
+
+  html, body {
+    background: var(--bg-main);
+    color: var(--text-main);
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-top: var(--safe-top);
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .ticker-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--text-main);
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .ticker-badge {
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.4px;
+    color: #fff;
+  }
+
+  .ticker-name {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 110px;
+  }
+
+  .price-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-left: auto;
+  }
+
+  .price-main {
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .price-chg {
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+  .neutral { color: var(--gold); }
+
+  .icon-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .icon-btn:active { background: var(--bg-hover); }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+    margin-right: 4px;
+  }
+  .status-dot.offline { background: var(--red); }
+  .status-dot.cached { background: var(--gold); }
+
+  .err-banner {
+    display: none;
+    background: rgba(239, 83, 80, 0.16);
+    border-bottom: 1px solid rgba(239, 83, 80, 0.45);
+    color: #ff8a80;
+    font-size: 11.5px;
+    padding: 7px 12px;
+    line-height: 1.35;
+    flex-shrink: 0;
+  }
+  .err-banner.show { display: block; }
+
+  /* Main scrollable view area */
+  .views {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .view {
+    display: none;
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 78px;
+  }
+  .view.active { display: flex; flex-direction: column; }
+
+  /* Chart toolbar */
+  .chart-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    gap: 6px;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+
+  .tf-group {
+    display: flex;
+    gap: 4px;
+  }
+
+  .pill {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pill.active {
+    background: var(--blue-bg);
+    color: #70a1ff;
+    border-color: rgba(41, 98, 255, 0.35);
+  }
+
+  .tool-group {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .mini-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .mini-btn.on {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Chart container */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 310px;
+    min-height: 250px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    touch-action: none;
+  }
+
+  #chartCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .ohlc-overlay {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    pointer-events: none;
+    background: rgba(11, 14, 23, 0.78);
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+  .ohlc-overlay b { color: var(--text-main); font-weight: 600; }
+
+  .chart-loading {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(11, 14, 23, 0.78);
+    font-size: 13px;
+    color: var(--text-muted);
+    z-index: 5;
+    text-align: center;
+    padding: 16px;
+  }
+  .chart-loading.show { display: flex; }
+
+  /* Signal card */
+  .section {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .signal-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .signal-card.buy { border-color: rgba(38, 166, 154, 0.6); background: linear-gradient(180deg, rgba(38,166,154,0.12) 0%, var(--bg-card) 100%); }
+  .signal-card.sell { border-color: rgba(239, 83, 80, 0.6); background: linear-gradient(180deg, rgba(239,83,80,0.12) 0%, var(--bg-card) 100%); }
+  .signal-card.hold { border-color: rgba(240, 185, 11, 0.45); }
+
+  .signal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .verdict-badge {
+    font-size: 14px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 8px;
+    letter-spacing: 0.4px;
+  }
+  .verdict-badge.buy { background: var(--green); color: #041c17; }
+  .verdict-badge.sell { background: var(--red); color: #fff; }
+  .verdict-badge.hold { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(240,185,11,0.4); }
+
+  .lock-tag {
+    font-size: 10.5px;
+    color: #94a3b8;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .conf-box {
+    text-align: right;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .conf-val {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .signal-reason {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #cbd5e1;
+    margin-bottom: 10px;
+  }
+
+  .levels-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .level-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 8px;
+  }
+  .level-lbl { font-size: 10px; color: var(--text-muted); margin-bottom: 2px; }
+  .level-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .ind-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .ind-chip {
+    font-size: 11px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 7px;
+    color: var(--text-muted);
+  }
+  .ind-chip b { color: var(--text-main); }
+
+  .action-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-primary.green { background: var(--green); color: #041c17; }
+  .btn-primary.red { background: var(--red); color: #fff; }
+  .btn-secondary {
+    background: var(--bg-panel);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Catalog / Stocks list */
+  .search-bar {
+    padding: 10px 12px 6px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+
+  .input {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text-main);
+    font-size: 14px;
+    outline: none;
+  }
+  .input:focus { border-color: var(--blue); }
+
+  .filter-tabs {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    overflow-x: auto;
+  }
+
+  .stock-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stock-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    gap: 10px;
+  }
+  .stock-row:active { background: var(--bg-hover); }
+
+  .stock-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .star-btn {
+    background: none;
+    border: none;
+    font-size: 17px;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px;
+  }
+  .star-btn.fav { color: var(--gold); }
+
+  .stock-meta { min-width: 0; }
+  .stock-sym {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .board-tag {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .stock-title {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 190px;
+  }
+
+  .stock-right {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Scanner & Deals cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .deal-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .deal-card.alert-sell {
+    border-color: var(--red);
+    box-shadow: 0 0 0 1px rgba(239, 83, 80, 0.35);
+  }
+  .deal-card.alert-profit {
+    border-color: var(--green);
+    box-shadow: 0 0 0 1px rgba(38, 166, 154, 0.35);
+  }
+
+  .alert-banner {
+    background: var(--red-bg);
+    color: #ff8a80;
+    border: 1px solid rgba(239, 83, 80, 0.4);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .alert-banner.profit {
+    background: var(--green-bg);
+    color: #69f0ae;
+    border-color: rgba(38, 166, 154, 0.45);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  /* Top Tab Navigation (never overlapped by host banners) */
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 4px 4px 5px;
+    flex-shrink: 0;
+  }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 2px;
+    position: relative;
+  }
+  .nav-btn.active { color: #70a1ff; }
+  .nav-ico { font-size: 18px; line-height: 1; }
+  .nav-badge {
+    position: absolute;
+    top: 0;
+    right: 14px;
+    background: var(--red);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 10px;
+    display: none;
+  }
+  .nav-badge.show { display: inline-block; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: calc(14px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid var(--blue);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    z-index: 999;
+    transition: transform 0.25s ease;
+    max-width: 92%;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+
+  .filters-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .flt-chip {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+  }
+  .flt-chip.ok {
+    border-color: rgba(38, 166, 154, 0.45);
+    color: #69f0ae;
+    background: rgba(38, 166, 154, 0.10);
+  }
+  .flt-chip.bad {
+    border-color: rgba(239, 83, 80, 0.45);
+    color: #ff8a80;
+    background: rgba(239, 83, 80, 0.10);
+  }
+  .flt-chip.warn {
+    border-color: rgba(240, 185, 11, 0.45);
+    color: var(--gold);
+    background: rgba(240, 185, 11, 0.10);
+  }
+
+
+  .pulse-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 12px;
+    background: #0d111a;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .pulse-bar b { color: var(--text-main); font-variant-numeric: tabular-nums; }
+  .bt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .bt-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .bt-lbl { font-size: 10px; color: var(--text-muted); }
+  .bt-val { font-size: 13.5px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .calc-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    margin-bottom: 10px;
+    font-size: 11.5px;
+  }
+  .calc-input {
+    width: 78px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 12.5px;
+    padding: 4px 6px;
+    text-align: right;
+    outline: none;
+  }
+  .calc-input:focus { border-color: var(--blue); }
+  .journal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+  }
+
+
+
+  .pts-card {
+    background: linear-gradient(180deg, rgba(38, 166, 154, 0.10) 0%, var(--bg-card) 100%);
+    border: 1px solid rgba(38, 166, 154, 0.42);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .pts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .pts-status {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .pts-status.in { background: var(--green-bg); color: #69f0ae; border: 1px solid rgba(38,166,154,0.5); }
+  .pts-status.wait { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(240,185,11,0.45); }
+  .pts-status.warn { background: var(--red-bg); color: #ff8a80; border: 1px solid rgba(239,83,80,0.45); }
+  .pts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .pts-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 9px;
+  }
+  .pts-lbl { font-size: 10px; color: var(--text-muted); margin-bottom: 2px; }
+  .pts-val { font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pts-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .fc-strip {
+    background: var(--bg-panel);
+    border: 1px solid rgba(240, 185, 11, 0.35);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+  .fc-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  .fc-meta {
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+
+  .entry-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--green-bg);
+    color: #69f0ae;
+    border: 1px solid rgba(38,166,154,0.45);
+    margin-left: 5px;
+  }
+
+  .ai-card {
+    background: linear-gradient(180deg, rgba(41, 98, 255, 0.10) 0%, var(--bg-card) 100%);
+    border: 1px solid rgba(41, 98, 255, 0.42);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .ai-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .ai-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .ai-sent {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ai-sent.pos { background: var(--green-bg); color: #69f0ae; border: 1px solid rgba(38,166,154,0.45); }
+  .ai-sent.neg { background: var(--red-bg); color: #ff8a80; border: 1px solid rgba(239,83,80,0.45); }
+  .ai-sent.neu { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(240,185,11,0.4); }
+  .ai-list {
+    margin: 0 0 8px 16px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #cbd5e1;
+  }
+  .ai-list li { margin-bottom: 4px; }
+  .ai-forecast {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #e2e8f0;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+  .ai-news-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .ai-news-item {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg-panel);
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    line-height: 1.35;
+  }
+  .ai-news-src {
+    color: #70a1ff;
+    font-weight: 700;
+    margin-right: 4px;
+  }
+  .deal-ai-box {
+    background: rgba(41, 98, 255, 0.08);
+    border: 1px solid rgba(41, 98, 255, 0.35);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: #cbd5e1;
+  }
+
+  .hint-text {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  /* ===== CRYPTO TERMINAL OVERRIDES ===== */
+  :root {
+    --bg-main: #0B0E11 !important;
+    --bg-panel: #131722 !important;
+    --bg-card: #131722 !important;
+    --bg-hover: #1a1f2e !important;
+    --border: #232834 !important;
+    --text-main: #EAECEF !important;
+    --text-muted: #848E9C !important;
+    --green: #00E676 !important;
+    --green-bright: #00E676 !important;
+    --green-bg: rgba(0, 230, 118, 0.12) !important;
+    --red: #FF3B69 !important;
+    --red-bright: #FF3B69 !important;
+    --red-bg: rgba(255, 59, 105, 0.12) !important;
+    --gold: #2962FF !important;
+    --gold-bg: rgba(41, 98, 255, 0.12) !important;
+    --blue: #2962FF !important;
+    --blue-bg: rgba(41, 98, 255, 0.16) !important;
+  }
+
+  * {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif !important;
+  }
+
+  html, body {
+    background: #0B0E11 !important;
+    color: #EAECEF !important;
+  }
+
+  .topbar, .chart-toolbar, .pulse-bar, .bottom-nav, .search-bar,
+  .signal-card, .card, .deal-card, .pts-card, .ai-card,
+  .input, .calc-input, .ticker-btn, .icon-btn, .mini-btn,
+  .pill, .level-box, .ind-chip, .flt-chip, .bt-box, .pts-box,
+  .fc-strip, .ai-news-item, .journal-row, .verdict-badge,
+  .lock-tag, .conf-box, .board-tag, .star-btn, .toast,
+  .chart-loading, .ohlc-overlay, .err-banner {
+    background-color: var(--bg-card) !important;
+    border-color: var(--border) !important;
+    border-radius: 4px !important;
+  }
+
+  .signal-card, .card, .deal-card, .pts-card, .ai-card,
+  .input, .calc-input, .ticker-btn, .icon-btn, .mini-btn,
+  .pill, .level-box, .ind-chip, .flt-chip, .bt-box, .pts-box,
+  .fc-strip, .ai-news-item, .journal-row, .verdict-badge,
+  .lock-tag, .conf-box, .board-tag {
+    border: 1px solid var(--border) !important;
+    border-radius: 4px !important;
+  }
+
+  .btn-primary, .btn-secondary, .mini-btn, .pill, .icon-btn,
+  .ticker-btn, .input, .calc-input, .star-btn, .flt-chip {
+    border-radius: 4px !important;
+  }
+
+  .btn-primary, .btn-secondary {
+    border: none !important;
+  }
+
+  .btn-secondary {
+    background: var(--bg-panel) !important;
+    border: 1px solid var(--border) !important;
+  }
+
+  .pill.active {
+    background: var(--blue-bg) !important;
+    color: var(--blue) !important;
+    border-color: rgba(41, 98, 255, 0.35) !important;
+  }
+
+  .mini-btn.on {
+    border-color: var(--gold) !important;
+    color: var(--gold) !important;
+  }
+
+  .up, .green, .level-val.up, .pts-val.up, .conf-val.up,
+  .verdict-badge.buy, .signal-card.buy, .deal-card.alert-profit,
+  .alert-banner.profit, .pts-status.in, .ai-sent.pos,
+  .flt-chip.ok, .bt-val.up, .entry-pill, .status-dot {
+    color: #00E676 !important;
+  }
+
+  .down, .red, .level-val.down, .pts-val.down, .conf-val.down,
+  .verdict-badge.sell, .signal-card.sell, .deal-card.alert-sell,
+  .alert-banner, .pts-status.warn, .ai-sent.neg,
+  .flt-chip.bad, .bt-val.down, .status-dot.offline {
+    color: #FF3B69 !important;
+  }
+
+  .neutral, .gold, .verdict-badge.hold, .signal-card.hold,
+  .pts-status.wait, .ai-sent.neu, .flt-chip.warn,
+  .status-dot.cached, .fc-strip, .board-tag {
+    color: #2962FF !important;
+  }
+
+  .verdict-badge.buy { background: #00E676 !important; color: #0B0E11 !important; }
+  .verdict-badge.sell { background: #FF3B69 !important; color: #fff !important; }
+  .verdict-badge.hold { background: var(--gold-bg) !important; color: #2962FF !important; border-color: rgba(41, 98, 255, 0.4) !important; }
+
+  .signal-card.buy { border-color: rgba(0, 230, 118, 0.5) !important; background: linear-gradient(180deg, rgba(0,230,118,0.10) 0%, var(--bg-card) 100%) !important; }
+  .signal-card.sell { border-color: rgba(255, 59, 105, 0.5) !important; background: linear-gradient(180deg, rgba(255,59,105,0.10) 0%, var(--bg-card) 100%) !important; }
+  .signal-card.hold { border-color: rgba(41, 98, 255, 0.45) !important; }
+
+  .deal-card.alert-sell { border-color: #FF3B69 !important; box-shadow: 0 0 0 1px rgba(255, 59, 105, 0.35) !important; }
+  .deal-card.alert-profit { border-color: #00E676 !important; box-shadow: 0 0 0 1px rgba(0, 230, 118, 0.35) !important; }
+
+  .alert-banner { background: var(--red-bg) !important; color: #FF3B69 !important; border-color: rgba(255, 59, 105, 0.4) !important; }
+  .alert-banner.profit { background: var(--green-bg) !important; color: #00E676 !important; border-color: rgba(0, 230, 118, 0.45) !important; }
+
+  .pts-status.in { background: var(--green-bg) !important; color: #00E676 !important; border-color: rgba(0, 230, 118, 0.5) !important; }
+  .pts-status.wait { background: var(--gold-bg) !important; color: #2962FF !important; border-color: rgba(41, 98, 255, 0.45) !important; }
+  .pts-status.warn { background: var(--red-bg) !important; color: #FF3B69 !important; border-color: rgba(255, 59, 105, 0.45) !important; }
+
+  .ai-sent.pos { background: var(--green-bg) !important; color: #00E676 !important; border-color: rgba(0, 230, 118, 0.45) !important; }
+  .ai-sent.neg { background: var(--red-bg) !important; color: #FF3B69 !important; border-color: rgba(255, 59, 105, 0.45) !important; }
+  .ai-sent.neu { background: var(--gold-bg) !important; color: #2962FF !important; border-color: rgba(41, 98, 255, 0.4) !important; }
+
+  .flt-chip.ok { border-color: rgba(0, 230, 118, 0.45) !important; color: #00E676 !important; background: rgba(0, 230, 118, 0.10) !important; }
+  .flt-chip.bad { border-color: rgba(255, 59, 105, 0.45) !important; color: #FF3B69 !important; background: rgba(255, 59, 105, 0.10) !important; }
+  .flt-chip.warn { border-color: rgba(41, 98, 255, 0.45) !important; color: #2962FF !important; background: rgba(41, 98, 255, 0.10) !important; }
+
+  .star-btn.fav { color: #2962FF !important; }
+
+  .nav-btn.active { color: #2962FF !important; }
+  .nav-badge { background: #FF3B69 !important; }
+
+  .btn-primary { background: #2962FF !important; color: #fff !important; }
+  .btn-primary.green { background: #00E676 !important; color: #0B0E11 !important; }
+  .btn-primary.red { background: #FF3B69 !important; color: #fff !important; }
+
+  .toast { background: #131722 !important; border-color: #2962FF !important; color: #EAECEF !important; }
+
+  .err-banner { background: rgba(255, 59, 105, 0.16) !important; border-color: rgba(255, 59, 105, 0.45) !important; color: #FF3B69 !important; }
+
+  .chart-wrap { background: #131722 !important; border-color: #232834 !important; }
+
+  .ohlc-overlay { background: rgba(11, 14, 17, 0.85) !important; color: #848E9C !important; }
+  .ohlc-overlay b { color: #EAECEF !important; }
+
+  .chart-loading { background: rgba(11, 14, 17, 0.85) !important; color: #848E9C !important; }
+
+  .input:focus, .calc-input:focus { border-color: #2962FF !important; }
+
+  .ticker-badge { color: #EAECEF !important; }
+  .ticker-name { color: #848E9C !important; }
+  .price-main { color: #EAECEF !important; }
+  .price-chg { color: #848E9C !important; }
+
+  .lock-tag { color: #848E9C !important; }
+  .conf-box { color: #848E9C !important; }
+  .conf-val { color: #EAECEF !important; }
+  .signal-reason { color: #B8C0CC !important; }
+  .level-lbl { color: #848E9C !important; }
+  .level-val { color: #EAECEF !important; }
+  .ind-chip { color: #848E9C !important; }
+  .ind-chip b { color: #EAECEF !important; }
+  .hint-text { color: #848E9C !important; }
+  .card-title { color: #EAECEF !important; }
+  .fc-meta { color: #848E9C !important; }
+  .ai-forecast { color: #EAECEF !important; }
+  .ai-news-item { color: #848E9C !important; }
+  .ai-news-src { color: #2962FF !important; }
+  .deal-ai-box { color: #B8C0CC !important; }
+  .journal-row { color: #EAECEF !important; }
+  .bt-lbl { color: #848E9C !important; }
+  .bt-val { color: #EAECEF !important; }
+  .pts-lbl { color: #848E9C !important; }
+  .pts-val { color: #EAECEF !important; }
+  .pts-sub { color: #848E9C !important; }
+  .fc-row { color: #EAECEF !important; }
+  .fc-strip { background: #131722 !important; border-color: rgba(41, 98, 255, 0.35) !important; }
+  .pts-header { color: #EAECEF !important; }
+  .ai-header { color: #EAECEF !important; }
+  .ai-body { color: #848E9C !important; }
+  .ai-list { color: #B8C0CC !important; }
+  .pts-hint { color: #848E9C !important; }
+
+  /* Monospace for all numbers, prices, percentages */
+  .price-main, .price-chg, .level-val, .pts-val, .bt-val,
+  .conf-val, .fc-dir, #hdrPrice, #hdrChange, #imoexVal, #imoexBadge,
+  #lvlEntry, #lvlTarget, #lvlStop, #confVal, #ptsEntryVal, #ptsStopVal,
+  #ptsSell1Val, #ptsSell2Val, #fcDirBadge, #budgetInput, #posCalcOut,
+  .calc-input, .ticker-badge, .stock-sym, .stock-title,
+  .ind-chip b, .fc-meta, .ai-news-src, .journal-row,
+  .fc-row, .pts-sub, .bt-grid, .calc-row, .pulse-bar b,
+  .ohlc-overlay b, .ohlc-overlay, .chart-loading,
+  [style*="font-variant-numeric: tabular-nums"],
+  .up, .down, .neutral, .gold {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  /* Compact paddings */
+  .topbar { padding: 6px 10px !important; gap: 6px !important; }
+  .chart-toolbar { padding: 5px 8px !important; gap: 4px !important; }
+  .section { padding: 8px 10px !important; gap: 8px !important; }
+  .signal-card { padding: 10px !important; }
+  .card, .deal-card, .pts-card, .ai-card { padding: 10px !important; }
+  .signal-top { margin-bottom: 4px !important; }
+  .lock-tag { margin-bottom: 6px !important; font-size: 10px !important; }
+  .signal-reason { margin-bottom: 8px !important; font-size: 12px !important; }
+  .levels-grid { gap: 6px !important; margin-bottom: 8px !important; }
+  .level-box { padding: 6px 8px !important; }
+  .ind-row { gap: 4px !important; margin-bottom: 8px !important; }
+  .ind-chip { padding: 3px 6px !important; font-size: 10.5px !important; }
+  .action-row { gap: 6px !important; }
+  .btn-primary, .btn-secondary { padding: 8px 10px !important; font-size: 12.5px !important; }
+  .mini-btn { padding: 3px 7px !important; font-size: 11.5px !important; }
+  .pill { padding: 3px 7px !important; font-size: 11.5px !important; }
+  .input, .calc-input { padding: 7px 10px !important; font-size: 13.5px !important; }
+  .ticker-btn { padding: 5px 8px !important; }
+  .icon-btn { width: 32px !important; height: 32px !important; font-size: 14px !important; }
+  .search-bar { padding: 8px 10px 5px !important; }
+  .filter-tabs { gap: 4px !important; margin-top: 6px !important; }
+  .stock-row { padding: 9px 10px !important; }
+  .bottom-nav { padding: 3px 3px 4px !important; }
+  .nav-btn { font-size: 10px !important; padding: 3px 1px !important; }
+  .nav-ico { font-size: 17px !important; }
+  .pulse-bar { padding: 4px 10px !important; font-size: 10.5px !important; }
+  .bt-box, .pts-box { padding: 6px 8px !important; }
+  .fc-strip { padding: 6px 8px !important; font-size: 11px !important; }
+  .ai-news-item { padding: 4px 7px !important; font-size: 10.5px !important; }
+  .journal-row { padding: 6px 8px !important; font-size: 11.5px !important; }
+  .toast { padding: 8px 12px !important; font-size: 12px !important; }
+  .err-banner { padding: 6px 10px !important; font-size: 11px !important; }
+  .chart-wrap { height: 280px !important; min-height: 220px !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <button class="ticker-btn" id="openCatalogBtn" title="Выбрать акцию">
+      <div>
+        <div class="ticker-badge" id="hdrTicker">SBER</div>
+        <div class="ticker-name" id="hdrName">Сбер Банк</div>
+      </div>
+      <span style="color:var(--text-muted);font-size:11px;">▼</span>
+    </button>
+
+    <div class="price-header">
+      <div class="price-main" id="hdrPrice">— ₽</div>
+      <div class="price-chg" id="hdrChange"><span class="status-dot" id="netDot"></span>MOEX</div>
+    </div>
+
+    <button class="icon-btn" id="refreshBtn" title="Обновить данные">↻</button>
+    <button class="icon-btn" id="fsBtn" title="На весь экран">⛶</button>
+  </header>
+
+  <div class="err-banner" id="errBanner"></div>
+  <div class="pulse-bar" id="pulseBar">
+    <span>Пульс рынка: <b id="imoexVal">IMOEX ...</b></span>
+    <span id="imoexBadge" style="font-weight:700;">—</span>
+  </div>
+
+  <!-- Top Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="chart">
+      <span class="nav-ico">📈</span><span>График</span>
+    </button>
+    <button class="nav-btn" data-view="stocks">
+      <span class="nav-ico">📋</span><span>Акции</span>
+    </button>
+    <button class="nav-btn" data-view="scanner">
+      <span class="nav-ico">⚡</span><span>Сигналы</span>
+    </button>
+    <button class="nav-btn" data-view="deals">
+      <span class="nav-ico">💼</span><span>Сделки</span>
+      <span class="nav-badge" id="dealsBadge">0</span>
+    </button>
+    <button class="nav-btn" data-view="alerts">
+      <span class="nav-ico">🔔</span><span>Алерты</span>
+    </button>
+  </nav>
+
+  <!-- Views -->
+  <main class="views">
+    <!-- 1. CHART VIEW -->
+    <section class="view active" id="view-chart">
+      <div class="chart-toolbar">
+        <div class="tf-group" id="tfGroup">
+          <button class="pill" data-tf="10">10м</button>
+          <button class="pill" data-tf="60">1ч</button>
+          <button class="pill" data-tf="240">4ч</button>
+          <button class="pill active" data-tf="24">1Д</button>
+          <button class="pill" data-tf="7">1Н</button>
+        </div>
+        <div class="tool-group">
+          <button class="mini-btn on" id="toggleForecastBtn" title="Прогнозная траектория движения цены на графике">Прогноз</button>
+          <button class="mini-btn on" id="togglePointsBtn" title="Лучшие точки входа и продажи на графике">Точки</button>
+          <button class="mini-btn on" id="toggleSrBtn" title="Уровни поддержки и сопротивления">Уровни</button>
+          <button class="mini-btn on" id="toggleRsiBtn" title="Панель RSI(14)">RSI</button>
+          <button class="mini-btn on" id="toggleEmaBtn" title="EMA 9 / 21 / 50">EMA</button>
+          <button class="mini-btn" id="zoomOutBtn">−</button>
+          <button class="mini-btn" id="zoomInBtn">+</button>
+        </div>
+      </div>
+
+      <div class="chart-wrap" id="chartWrap">
+        <div id="tvChart" style="width:100%;height:100%;"></div>
+        <canvas id="chartCanvas" style="display:none;"></canvas>
+        <div class="ohlc-overlay" id="ohlcOverlay" style="z-index:4;">Подключение к MOEX...</div>
+        <div class="chart-loading" id="chartLoading">Загрузка реальных свечей MOEX...</div>
+      </div>
+      <div id="rsiWrap" style="width:100%;height:74px;background:#0f131d;border-bottom:1px solid var(--border);position:relative;flex-shrink:0;">
+        <div id="tvRsiChart" style="width:100%;height:100%;"></div>
+        <div id="rsiPaneLbl" style="position:absolute;top:3px;left:8px;font-size:10px;color:#a855f7;pointer-events:none;font-weight:700;z-index:3;">RSI(14)</div>
+      </div>
+
+      <div class="section">
+        <div class="signal-card hold" id="signalCard">
+          <div class="signal-top">
+            <span class="verdict-badge hold" id="verdictBadge">ЗАГРУЗКА...</span>
+            <div class="conf-box">
+              Уверенность
+              <div class="conf-val" id="confVal">—%</div>
+            </div>
+          </div>
+          <div class="lock-tag" id="lockTag">🔒 Расчёт строго по закрытым свечам MOEX (без случайных скачков)</div>
+          <div class="signal-reason" id="signalReason">Загружаем официальные котировки Московской биржи...</div>
+
+          <div class="levels-grid">
+            <div class="level-box">
+              <div class="level-lbl">Цена MOEX</div>
+              <div class="level-val" id="lvlEntry">—</div>
+            </div>
+            <div class="level-box">
+              <div class="level-lbl">Цель (продать)</div>
+              <div class="level-val up" id="lvlTarget">—</div>
+            </div>
+            <div class="level-box">
+              <div class="level-lbl">Стоп-лосс</div>
+              <div class="level-val down" id="lvlStop">—</div>
+            </div>
+          </div>
+
+          <div class="filters-grid" id="filtersGrid"></div>
+          <div class="ind-row" id="indRow"></div>
+
+          <div class="calc-row">
+            <span style="color:var(--text-muted);white-space:nowrap;">Бюджет (₽):</span>
+            <input type="number" class="calc-input" id="budgetInput" value="500" min="50" step="50">
+            <div id="posCalcOut" style="flex:1;text-align:right;line-height:1.35;color:var(--text-muted);">Расчёт лота...</div>
+          </div>
+
+          <div class="action-row">
+            <button class="btn-primary green" id="quickBuyBtn">+ Я купил</button>
+            <button class="btn-primary" id="runAiBtn">🤖 ИИ-новости</button>
+            <button class="btn-secondary" id="runBacktestBtn" title="Тест на истории">📊</button>
+            <button class="btn-secondary" id="favCurrentBtn" title="В избранное">★</button>
+          </div>
+        </div>
+
+        <div class="pts-card" id="pointsCard">
+          <div class="pts-header">
+            <span style="font-size:13.5px;font-weight:800;">🎯 Лучшие точки входа и продажи</span>
+            <span class="pts-status wait" id="ptsStatusBadge">Расчёт...</span>
+          </div>
+          <div class="fc-strip" id="fcStrip">
+            <div class="fc-row">
+              <span style="font-weight:700;color:var(--gold);">📈 Прогноз траектории (12 свечей)</span>
+              <span id="fcDirBadge" style="font-weight:800;font-size:11.5px;">—</span>
+            </div>
+            <div class="fc-meta" id="fcDetails">Ожидание данных MOEX для расчёта траектории...</div>
+          </div>
+          <div class="pts-grid">
+            <div class="pts-box">
+              <div class="pts-lbl">Лучший вход (зона покупки)</div>
+              <div class="pts-val up" id="ptsEntryVal">—</div>
+              <div class="pts-sub" id="ptsEntrySub">Ожидание данных MOEX</div>
+            </div>
+            <div class="pts-box">
+              <div class="pts-lbl">Защитный стоп-лосс</div>
+              <div class="pts-val down" id="ptsStopVal">—</div>
+              <div class="pts-sub" id="ptsStopSub">Риск / Прибыль: —</div>
+            </div>
+            <div class="pts-box">
+              <div class="pts-lbl">Продажа 1 (быстрая)</div>
+              <div class="pts-val up" id="ptsSell1Val">—</div>
+              <div class="pts-sub" id="ptsSell1Sub">Чистыми после комиссий</div>
+            </div>
+            <div class="pts-box">
+              <div class="pts-lbl">Продажа 2 (основная цель)</div>
+              <div class="pts-val" style="color:var(--green-bright);" id="ptsSell2Val">—</div>
+              <div class="pts-sub" id="ptsSell2Sub">Чистыми после комиссий</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="hint-text" id="ptsHint" style="flex:1;">Зелёные ▲ и красные ▼ на графике отмечают лучшие точки разворота и входа.</div>
+            <button class="mini-btn" id="applyPtsBtn" style="color:var(--green-bright);border-color:rgba(38,166,154,0.5);white-space:nowrap;">В сделку →</button>
+          </div>
+        </div>
+
+        <div class="ai-card" id="aiCard">
+          <div class="ai-header">
+            <span style="font-size:13.5px;font-weight:800;">🤖 ИИ-анализ новостей (Gemini)</span>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <button class="mini-btn on" id="toggleAutoAiBtn" title="Автоматически загружать ИИ-новости при открытии акции">⚡ Авто-ИИ: ВКЛ</button>
+              <button class="mini-btn" id="aiForceBtn" title="Принудительно обновить (без кэша)">↻ Свежие</button>
+            </div>
+          </div>
+          <div id="aiBody" class="hint-text">
+            Нажмите <b>«🤖 ИИ-новости»</b> выше, чтобы нейросеть собрала свежие новости с MOEX, РБК, Интерфакса и Smart-Lab и составила прогноз по <b id="aiHintTicker">SBER</b>.
+          </div>
+        </div>
+
+        <div class="card" id="backtestCard" style="display:none;">
+          <div class="card-title">
+            <span>📊 Бэктест стратегии (с комиссией Сбера)</span>
+            <button class="mini-btn" id="closeBtBtn">✕</button>
+          </div>
+          <div class="hint-text" id="btSummary">Проверка на реальных закрытых свечах...</div>
+          <div class="bt-grid" id="btGrid"></div>
+        </div>
+
+        <div class="hint-text" style="padding:0 2px;">
+          <b>Движок TradingView + Авто-ИИ прогноз v14:</b> пунктирная траектория справа от последней свечи рассчитывает вероятное движение на 12 баров вперёд (регрессия, импульс EMA/MACD, RSI, уровни поддержки/сопротивления + фон ИИ-новостей при их загрузке), а точки входа и выхода считаются с запасом выше безубытка (комиссия Сбера + НДФЛ). Это математическая оценка, а не 100% гарантия — всегда используйте стоп-лосс.<br><b>Защита графика:</b> графики строятся на официальном движке <b>TradingView Lightweight Charts</b> (зум пальцами, авто-масштаб, живая свеча каждые 15 сек). Защита от ложных продаж блокирует «ПРОДАВАТЬ» на локальном дне у уровня поддержки и при низком RSI (≤ 38). Бесплатный API MOEX имеет биржевую задержку 15 мин, но кэш-лаги браузера полностью устранены.
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. STOCKS CATALOG VIEW -->
+    <section class="view" id="view-stocks">
+      <div class="search-bar">
+        <input type="text" class="input" id="stockSearch" placeholder="Поиск по названию или тикеру (Сбер, LKOH, SBMX)...">
+        <div class="filter-tabs" id="boardFilters">
+          <button class="pill active" data-filter="ALL">Все (<span id="cntAll">0</span>)</button>
+          <button class="pill" data-filter="BUDGET">До 500 ₽</button>
+          <button class="pill" data-filter="TQBR">Акции</button>
+          <button class="pill" data-filter="TQTF">Фонды / БПИФ</button>
+          <button class="pill" data-filter="FAV">Избранное ★</button>
+        </div>
+      </div>
+      <div class="stock-list" id="stockList"></div>
+    </section>
+
+    <!-- 3. SCANNER / SIGNALS VIEW -->
+    <section class="view" id="view-scanner">
+      <div class="section">
+        <div class="card">
+          <div class="card-title">
+            <span>Сигналы и сканер MOEX</span>
+            <button class="mini-btn on" id="runScanBtn">↻ Сканировать</button>
+          </div>
+          <div class="hint-text" style="margin-bottom:8px;">Выберите горизонт (10м, 1ч, 4ч, 1Д или Все сразу) и режим сигналов: чёткие точки входа и реальной продажи.</div>
+          <div class="tf-group" id="scanTfGroup" style="margin-bottom:8px;flex-wrap:wrap;">
+            <button class="pill" data-scan-tf="10">10м</button>
+            <button class="pill" data-scan-tf="60">1ч</button>
+            <button class="pill" data-scan-tf="240">4ч</button>
+            <button class="pill active" data-scan-tf="24">1Д</button>
+            <button class="pill" data-scan-tf="ALL">Все</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="mini-btn on" id="scanModeBtn" title="Режим сигналов: Все (частые + активные) или Строгие">Режим: Все сигналы</button>
+            <button class="mini-btn on" id="scanDirAllBtn" data-scan-dir="ALL">Все</button>
+            <button class="mini-btn" id="scanDirBuyBtn" data-scan-dir="BUY">Вход / Покупка</button>
+            <button class="mini-btn" id="scanDirSellBtn" data-scan-dir="SELL">Продажа / Выход</button>
+          </div>
+        </div>
+        <div id="scannerResults" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- 4. MY DEALS / PORTFOLIO VIEW -->
+    <section class="view" id="view-deals">
+      <div class="section">
+        <div class="card">
+          <div class="card-title">Добавить купленную акцию</div>
+          <div class="form-grid" style="margin-bottom:8px;">
+            <div class="field">
+              <label>Тикер (MOEX)</label>
+              <input class="input" id="dealTicker" value="SBER" style="text-transform:uppercase;">
+            </div>
+            <div class="field">
+              <label>Количество (шт)</label>
+              <input class="input" id="dealQty" type="number" value="10" min="1">
+            </div>
+            <div class="field">
+              <label>Цена покупки (₽)</label>
+              <input class="input" id="dealPrice" type="number" step="0.01" placeholder="Авто">
+            </div>
+            <div class="field">
+              <label>Цель продажи (₽)</label>
+              <input class="input" id="dealTarget" type="number" step="0.01" placeholder="Авто +4%">
+            </div>
+            <div class="field">
+              <label>Стоп-лосс (₽)</label>
+              <input class="input" id="dealStop" type="number" step="0.01" placeholder="Авто -2.5%">
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end;">
+              <button class="btn-primary green" id="addDealBtn" style="width:100%;">Сохранить</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Комиссия СберИнвестиций и налог</span>
+            <span id="feeBadge" style="font-size:11.5px;color:var(--gold);">0.06% × 2</span>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button class="pill active" id="tariffSelfBtn" data-fee="0.0006" style="flex:1;text-align:center;border:1px solid var(--border);">Самостоятельный (0.06%)</button>
+            <button class="pill" id="tariffInvBtn" data-fee="0.003" style="flex:1;text-align:center;border:1px solid var(--border);">Инвестиционный (0.3%)</button>
+          </div>
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+            <span>Учитывать НДФЛ 13% с прибыли</span>
+            <input type="checkbox" id="cfgUseTax" checked>
+          </label>
+          <div style="border-top:1px solid var(--border);padding-top:9px;">
+            <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--green-bright);">⚡ Умный алерт прибыли (без привязки ко времени)</div>
+            <div class="form-grid">
+              <div class="field">
+                <label>Выгодный плюс от (% чист.)</label>
+                <input class="input" id="cfgMinProfit" type="number" step="0.1" min="0.1" value="0.8" style="padding:6px 8px;font-size:13px;">
+              </div>
+              <div class="field">
+                <label>Откат от пика (% трейлинг)</label>
+                <input class="input" id="cfgTrailDrop" type="number" step="0.05" min="0.1" value="0.35" style="padding:6px 8px;font-size:13px;">
+              </div>
+            </div>
+            <div class="hint-text" style="margin-top:5px;">
+              Проверяет живую цену MOEX каждые 20 сек. Сообщит сразу, как чистая прибыль (после комиссий) станет выгодной или цена начнёт откатывать от пика — даже через 5 минут после покупки.
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="portfolioSummary" style="display:none;">
+          <div class="card-title">
+            <span>Чистый итог (после комиссий)</span>
+            <span id="totalPnl" class="up">0 ₽</span>
+          </div>
+          <div class="hint-text" id="portfolioMeta">Обновляется автоматически каждые 60 сек по реальным ценам MOEX</div>
+        </div>
+
+        <div id="dealsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+        <div class="card" id="journalCard" style="display:none;">
+          <div class="card-title">
+            <span>Журнал закрытых сделок</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span id="journalStats" style="font-size:12px;"></span>
+              <button class="mini-btn" id="clearJournalBtn" style="font-size:10.5px;padding:2px 6px;color:var(--text-muted);">Очистить</button>
+            </div>
+          </div>
+          <div id="journalList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ALERTS & INSTALL VIEW -->
+    <section class="view" id="view-alerts">
+      <div class="section">
+        <div class="card">
+          <div class="card-title">Полноэкранный режим</div>
+          <div class="hint-text" style="margin-bottom:10px;">
+            Нажмите кнопку ниже, чтобы скрыть панель браузера. Для иконки на главном экране используйте меню браузера → <b>«Добавить на главный экран»</b>.
+          </div>
+          <button class="btn-primary" id="fsBtnBig" style="width:100%;">⛶ Открыть на весь экран</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Уведомления о продаже</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+              <span>Звуковой сигнал при алерте</span>
+              <input type="checkbox" id="cfgSound" checked>
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+              <span>Автопроверка живых цен (каждые 20 сек)</span>
+              <input type="checkbox" id="cfgAutoCheck" checked>
+            </label>
+            <button class="btn-secondary" id="enablePushBtn">Включить системные уведомления</button>
+            <button class="btn-secondary" id="testSoundBtn">Проверить звуковой сигнал</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Уведомления в Telegram (опционально)</div>
+          <div class="hint-text" style="margin-bottom:8px;">
+            Создайте бота через @BotFather, вставьте токен и Chat ID — алерты на продажу будут приходить прямо в Telegram.
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <input class="input" id="tgToken" placeholder="Bot Token (например: 123456:ABC...)">
+            <input class="input" id="tgChatId" placeholder="Ваш Chat ID (число)">
+            <div class="action-row">
+              <button class="btn-primary" id="saveTgBtn">Сохранить</button>
+              <button class="btn-secondary" id="testTgBtn">Тест</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Сервер ИИ-новостей (Google Apps Script)</div>
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:8px;">
+            <span>⚡ Автозагрузка ИИ-новостей при открытии акции</span>
+            <input type="checkbox" id="cfgAutoAi" checked>
+          </label>
+          <div class="hint-text" style="margin-bottom:8px;">
+            При включённом режиме новости Gemini загружаются автоматически с кэшем на 20 мин, и прогнозная линия на графике сразу строится с учётом новостного фона.
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <input class="input" id="aiUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+            <div class="action-row">
+              <button class="btn-primary" id="saveAiUrlBtn">Сохранить URL</button>
+              <button class="btn-secondary" id="testAiUrlBtn">Проверить ИИ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// === PWA Manifest & Icon ===
+(function setupPWA() {
+  const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0b0e17"/><rect x="96" y="260" width="44" height="130" rx="10" fill="#ef5350"/><rect x="186" y="190" width="44" height="160" rx="10" fill="#26a69a"/><rect x="276" y="150" width="44" height="190" rx="10" fill="#26a69a"/><rect x="366" y="96" width="44" height="220" rx="10" fill="#00e676"/><path d="M90 340 L210 250 L300 210 L410 110" stroke="#f0b90b" stroke-width="14" fill="none" stroke-linecap="round"/></svg>`;
+  const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+  const linkIcon = document.createElement('link');
+  linkIcon.rel = 'icon';
+  linkIcon.href = iconUrl;
+  document.head.appendChild(linkIcon);
+
+  const appleIcon = document.createElement('link');
+  appleIcon.rel = 'apple-touch-icon';
+  appleIcon.href = iconUrl;
+  document.head.appendChild(appleIcon);
+
+  const manifest = {
+    name: "СберСигнал Pro — Терминал MOEX",
+    short_name: "СберСигнал",
+    display: "standalone",
+    background_color: "#0b0e17",
+    theme_color: "#0b0e17",
+    icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
+  };
+  try {
+    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+    const mLink = document.createElement('link');
+    mLink.rel = 'manifest';
+    mLink.href = URL.createObjectURL(blob);
+    document.head.appendChild(mLink);
+  } catch (e) {}
+})();
+
+// === Safe Storage (never crashes in Android content:// or restricted WebView) ===
+const _memStore = {};
+const safeStorage = {
+  get(k) {
+    try { return window.localStorage.getItem(k); } catch (e) { return _memStore[k] ?? null; }
+  },
+  set(k, v) {
+    _memStore[k] = String(v);
+    try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+  }
+};
+function safeJson(raw, fallback) {
+  try { return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+}
+
+const TOP_SCAN_TICKERS = ['SBER','VTBR','ROSN','AFLT','MAGN','IRAO','SNGSP','OZPH','GAZP','LKOH','YDEX','T','NVTK','GMKN','TATN','MOEX','SBMX'];
+
+// === App State ===
+const state = {
+  ticker: safeStorage.get('ss_ticker') || 'SBER',
+  board: safeStorage.get('ss_board') || 'TQBR',
+  tf: Number(safeStorage.get('ss_tf') || 24), // default 1D for stable signals
+  candles: [],
+  liveQuote: null, // { price, chg, time }
+  htfInfo: null, // { tfLabel, trend: 'UP'|'DOWN'|'FLAT' }
+  signal: null,
+  catalog: safeJson(safeStorage.get('ss_catalog_cache'), []),
+  favs: safeJson(safeStorage.get('ss_favs'), ['SBER','LKOH','YDEX','T','SBMX']),
+  deals: safeJson(safeStorage.get('ss_deals'), []),
+  latchedSignals: safeJson(safeStorage.get('ss_latched'), {}),
+  filter: 'ALL',
+  search: '',
+  showForecast: true,
+  showPoints: true,
+  showSr: true,
+  showRsi: true,
+  showEma: true,
+  visibleCount: 75,
+  budget: Number(safeStorage.get('ss_budget') || 500),
+  scanTf: safeStorage.get('ss_scan_tf') || '24',
+  scanMode: safeStorage.get('ss_scan_mode') || 'all', // 'all' | 'strict'
+  scanDir: 'ALL', // 'ALL' | 'BUY' | 'SELL'
+  btMarkers: [],
+  journal: safeJson(safeStorage.get('ss_journal'), []),
+  imoex: null,
+  crosshairIdx: -1,
+  netStatus: 'online', // 'online' | 'cached' | 'offline'
+  alertedDeals: {},
+  aiCache: safeJson(safeStorage.get('ss_ai_cache'), {}),
+  aiInFlight: {},
+  cfg: Object.assign({sound:true,autoCheck:true,autoAi:true,tgToken:'8801939067:AAEmpCK1Ty5lTiVJuTHpbatvMiNgynsT4Dg',tgChatId:'1616263818',aiUrl:'https://script.google.com/macros/s/AKfycbzsMwWnYhmbsf4KXo0s6UQ8bQpFKlEDq6Vq9u_TfrXiEQut5BIZxNhxoD1B_bE_iLOGBw/exec',feeRate:0.0006,useTax:true,minProfitPct:0.8,trailDropPct:0.35}, safeJson(safeStorage.get('ss_cfg'), {}))
+};
+
+// === Helpers ===
+const $ = id => document.getElementById(id);
+function fmtPrice(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  const abs = Math.abs(v);
+  if (abs >= 1000) return v.toFixed(1);
+  if (abs >= 10) return v.toFixed(2);
+  return v.toFixed(3);
+}
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+function setErrBanner(msg) {
+  const b = $('errBanner');
+  if (msg) {
+    b.textContent = msg;
+    b.classList.add('show');
+  } else {
+    b.classList.remove('show');
+  }
+}
+
+function playBeep(urgent = false) {
+  if (!state.cfg.sound) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = urgent ? [880, 660, 880] : [587, 880];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.16);
+      osc.stop(ctx.currentTime + i * 0.16 + 0.15);
+    });
+  } catch (e) {}
+}
+
+async function sendTelegram(text) {
+  if (!state.cfg.tgToken || !state.cfg.tgChatId) return false;
+  try {
+    const url = `https://api.telegram.org/bot${encodeURIComponent(state.cfg.tgToken)}/sendMessage`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: state.cfg.tgChatId, text, parse_mode: 'HTML' })
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+function sendSystemNotification(title, body) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try { new Notification(title, { body }); } catch (e) {}
+  }
+}
+
+// === Resilient MOEX Fetcher (fetch + JSONP fallback for local file:// on Android!) ===
+let _jsonpCounter = 0;
+function fetchMoexJsonp(url, timeoutMs = 9000) {
+  return new Promise((resolve, reject) => {
+    const cbName = '__moex_cb_' + (++_jsonpCounter) + '_' + Date.now();
+    const sep = url.includes('?') ? '&' : '?';
+    const script = document.createElement('script');
+    let settled = false;
+
+    const cleanup = () => {
+      try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+    };
+
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        cleanup();
+        reject(new Error('MOEX JSONP timeout'));
+      }
+    }, timeoutMs);
+
+    window[cbName] = data => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        cleanup();
+        resolve(data);
+      }
+    };
+
+    script.onerror = () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        cleanup();
+        reject(new Error('MOEX JSONP network error'));
+      }
+    };
+
+    script.src = url + sep + 'callback=' + cbName;
+    document.head.appendChild(script);
+  });
+}
+
+async function moexGet(url) {
+  const freshUrl = url + (url.includes('?') ? '&' : '?') + '_=' + Date.now();
+  let fetchErr = '';
+  // 1. Simple GET fetch with cache-buster (no custom headers to avoid CORS preflight)
+  try {
+    const res = await fetch(freshUrl, { method: 'GET', mode: 'cors' });
+    if (res.ok) return await res.json();
+    fetchErr = 'HTTP ' + res.status;
+  } catch (e) {
+    fetchErr = e && e.message ? e.message : 'fetch blocked';
+  }
+  // 2. Fallback to JSONP directly to iss.moex.com (works even from file://)
+  try {
+    return await fetchMoexJsonp(freshUrl, 10000);
+  } catch (e2) {
+    const jsonpErr = e2 && e2.message ? e2.message : 'jsonp blocked';
+    throw new Error(`Fetch: ${fetchErr} | JSONP: ${jsonpErr} | Режим: ${location.protocol}`);
+  }
+}
+
+// === MOEX ISS API ===
+async function fetchBoardCatalog(board) {
+  const url = `https://iss.moex.com/iss/engines/stock/markets/shares/boards/${board}/securities.json?iss.meta=off&iss.only=securities,marketdata&securities.columns=SECID,SHORTNAME,PREVPRICE,LOTSIZE&marketdata.columns=SECID,LAST,LASTTOPREVPRICE,UPDATETIME`;
+  const data = await moexGet(url);
+  const secRows = data.securities?.data || [];
+  const mdRows = data.marketdata?.data || [];
+  const mdMap = {};
+  mdRows.forEach(r => { mdMap[r[0]] = { last: r[1], chg: r[2], time: r[3] }; });
+
+  return secRows.map(r => {
+    const secid = r[0];
+    const md = mdMap[secid] || {};
+    const price = md.last || r[2] || 0;
+    return {
+      secid,
+      name: r[1] || secid,
+      board,
+      lotSize: Math.max(1, Number(r[3]) || 1),
+      price: Number(price) || 0,
+      chg: Number(md.chg) || 0,
+      time: md.time || ''
+    };
+  }).filter(x => x.price > 0);
+}
+
+async function loadFullCatalog() {
+  try {
+    const [tqbr, tqtf] = await Promise.all([
+      fetchBoardCatalog('TQBR'),
+      fetchBoardCatalog('TQTF')
+    ]);
+    const combined = [...tqbr, ...tqtf];
+    if (combined.length > 10) {
+      state.catalog = combined;
+      try { safeStorage.set('ss_catalog_cache', JSON.stringify(combined)); } catch (e) {}
+      renderCatalog();
+      updateHeaderInfo();
+    }
+  } catch (e) {
+    renderCatalog();
+  }
+}
+
+
+async function loadImoex() {
+  try {
+    const url = 'https://iss.moex.com/iss/engines/stock/markets/index/boards/SNDX/securities/IMOEX.json?iss.meta=off&iss.only=marketdata&marketdata.columns=CURRENTVALUE,LASTCHANGEPRC';
+    const data = await moexGet(url);
+    const row = data.marketdata?.data?.[0];
+    if (row && row[0]) {
+      const val = Number(row[0]);
+      const chg = Number(row[1]) || 0;
+      state.imoex = { val, chg };
+      $('imoexVal').textContent = `IMOEX ${val.toFixed(1)}`;
+      const b = $('imoexBadge');
+      const cls = chg >= 0.15 ? 'up' : (chg <= -0.15 ? 'down' : 'neutral');
+      const mood = chg >= 0.3 ? 'Рост ↑' : (chg <= -0.3 ? 'Снижение ↓' : 'Нейтрально →');
+      b.className = cls;
+      b.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}% · ${mood}`;
+    }
+  } catch (e) {}
+}
+
+async function fetchLiveQuote(secid, board) {
+  const url = `https://iss.moex.com/iss/engines/stock/markets/shares/boards/${board}/securities/${encodeURIComponent(secid)}.json?iss.meta=off&iss.only=securities,marketdata&securities.columns=SECID,PREVPRICE&marketdata.columns=LAST,MARKETPRICE,LCLOSEPRICE,LASTTOPREVPRICE,UPDATETIME,SYSTIME`;
+  const data = await moexGet(url);
+  const md = data.marketdata?.data?.[0];
+  const sec = data.securities?.data?.[0];
+  const price = Number(md?.[0] || md?.[1] || md?.[2] || sec?.[1] || 0);
+  if (!price) return null;
+  const prev = Number(sec?.[1] || 0);
+  const chg = (md?.[3] !== null && md?.[3] !== undefined && md?.[3] !== '')
+    ? Number(md[3])
+    : (prev > 0 ? ((price - prev) / prev) * 100 : 0);
+  return {
+    price,
+    chg,
+    time: String(md?.[4] || (md?.[5] || '').slice(11, 19) || '')
+  };
+}
+
+function aggregate4hCandles(h1List) {
+  const out = [];
+  for (let i = 0; i + 3 < h1List.length; i += 4) {
+    const chunk = h1List.slice(i, i + 4);
+    out.push({
+      o: chunk[0].o,
+      c: chunk[chunk.length - 1].c,
+      h: Math.max(...chunk.map(x => x.h)),
+      l: Math.min(...chunk.map(x => x.l)),
+      v: chunk.reduce((acc, x) => acc + (x.v || 0), 0),
+      t: chunk[0].t,
+      e: chunk[chunk.length - 1].e
+    });
+  }
+  return out;
+}
+
+async function fetchCandles(secid, board, interval) {
+  const now = new Date();
+  const is4h = Number(interval) === 240;
+  const reqInterval = is4h ? 60 : Number(interval);
+  const daysBack = reqInterval === 10 ? 7 : reqInterval === 60 ? (is4h ? 90 : 30) : reqInterval === 24 ? 260 : 900;
+  const fromDate = new Date(now.getTime() - daysBack * 86400000);
+  const fromStr = fromDate.toISOString().slice(0, 10);
+
+  const url = `https://iss.moex.com/iss/engines/stock/markets/shares/boards/${board}/securities/${encodeURIComponent(secid)}/candles.json?iss.meta=off&interval=${reqInterval}&from=${fromStr}`;
+  const json = await moexGet(url);
+  const cols = json.candles?.columns || [];
+  const rows = json.candles?.data || [];
+  const idxO = cols.indexOf('open');
+  const idxC = cols.indexOf('close');
+  const idxH = cols.indexOf('high');
+  const idxL = cols.indexOf('low');
+  const idxV = cols.indexOf('volume');
+  const idxB = cols.indexOf('begin');
+  const idxE = cols.indexOf('end');
+
+  const out = rows.map(r => ({
+    o: Number(r[idxO]),
+    c: Number(r[idxC]),
+    h: Number(r[idxH]),
+    l: Number(r[idxL]),
+    v: Number(r[idxV]) || 0,
+    t: String(r[idxB] || ''),
+    e: String(r[idxE] || '')
+  })).filter(x => x.c > 0);
+
+  const finalCandles = is4h ? aggregate4hCandles(out) : out;
+  if (finalCandles.length < 15) throw new Error('Недостаточно свечей MOEX для ' + secid);
+  return finalCandles.slice(-140);
+}
+
+// === Precision Multi-Filter Analysis Engine v7 (Anti-False-Signal) ===
+function calcEMA(values, period) {
+  const k = 2 / (period + 1);
+  const ema = [];
+  let prev = values[0];
+  ema.push(prev);
+  for (let i = 1; i < values.length; i++) {
+    prev = values[i] * k + prev * (1 - k);
+    ema.push(prev);
+  }
+  return ema;
+}
+
+// Wilder's RMA RSI (TradingView standard)
+function calcRSI(closes, period = 14) {
+  if (closes.length <= period) return 50;
+  let avgGain = 0, avgLoss = 0;
+  for (let i = 1; i <= period; i++) {
+    const diff = closes[i] - closes[i - 1];
+    if (diff > 0) avgGain += diff;
+    else avgLoss -= diff;
+  }
+  avgGain /= period;
+  avgLoss /= period;
+
+  for (let i = period + 1; i < closes.length; i++) {
+    const diff = closes[i] - closes[i - 1];
+    const gain = diff > 0 ? diff : 0;
+    const loss = diff < 0 ? -diff : 0;
+    avgGain = (avgGain * (period - 1) + gain) / period;
+    avgLoss = (avgLoss * (period - 1) + loss) / period;
+  }
+  if (avgLoss === 0) return avgGain === 0 ? 50 : 100;
+  const rs = avgGain / avgLoss;
+  return 100 - (100 / (1 + rs));
+}
+
+// Wilder's ADX(14) + +DI / -DI — filters out sideways chop (боковик)
+function calcADX(candles, period = 14) {
+  if (candles.length < period * 2 + 2) return { adx: 20, plusDI: 20, minusDI: 20 };
+  const tr = [], plusDM = [], minusDM = [];
+  for (let i = 1; i < candles.length; i++) {
+    const h = candles[i].h, l = candles[i].l;
+    const ph = candles[i - 1].h, pl = candles[i - 1].l, pc = candles[i - 1].c;
+    const upMove = h - ph;
+    const downMove = pl - l;
+    plusDM.push(upMove > downMove && upMove > 0 ? upMove : 0);
+    minusDM.push(downMove > upMove && downMove > 0 ? downMove : 0);
+    tr.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+  }
+
+  let smTR = 0, smPlus = 0, smMinus = 0;
+  for (let i = 0; i < period; i++) {
+    smTR += tr[i];
+    smPlus += plusDM[i];
+    smMinus += minusDM[i];
+  }
+
+  const dxList = [];
+  let lastPlusDI = 0, lastMinusDI = 0;
+  for (let i = period; i < tr.length; i++) {
+    smTR = smTR - (smTR / period) + tr[i];
+    smPlus = smPlus - (smPlus / period) + plusDM[i];
+    smMinus = smMinus - (smMinus / period) + minusDM[i];
+    const pDI = smTR > 0 ? (100 * smPlus / smTR) : 0;
+    const mDI = smTR > 0 ? (100 * smMinus / smTR) : 0;
+    const diSum = pDI + mDI;
+    const dx = diSum > 0 ? (100 * Math.abs(pDI - mDI) / diSum) : 0;
+    dxList.push(dx);
+    lastPlusDI = pDI;
+    lastMinusDI = mDI;
+  }
+
+  if (dxList.length < period) return { adx: dxList[dxList.length - 1] || 20, plusDI: lastPlusDI, minusDI: lastMinusDI };
+  let adx = dxList.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  for (let i = period; i < dxList.length; i++) {
+    adx = (adx * (period - 1) + dxList[i]) / period;
+  }
+  return { adx, plusDI: lastPlusDI, minusDI: lastMinusDI };
+}
+
+function getTfLabel(tf) {
+  const n = Number(tf);
+  if (n === 10) return '10м';
+  if (n === 60) return '1ч';
+  if (n === 240) return '4ч';
+  if (n === 24) return '1Д';
+  if (n === 7) return '1Н';
+  return String(tf);
+}
+
+function getHigherTf(tf) {
+  const n = Number(tf);
+  if (n === 10) return { interval: 60, label: '1ч' };
+  if (n === 60) return { interval: 240, label: '4ч' };
+  if (n === 240) return { interval: 24, label: '1Д' };
+  if (n === 24) return { interval: 7, label: '1Н' };
+  return null;
+}
+
+function evalTrendDirection(candles) {
+  if (!candles || candles.length < 25) return 'FLAT';
+  const closed = candles.slice(0, -1);
+  const closes = closed.map(c => c.c);
+  const e9 = calcEMA(closes, 9);
+  const e21 = calcEMA(closes, 21);
+  const n = closes.length - 1;
+  const { adx } = calcADX(closed, 14);
+  if (adx < 18) return 'FLAT';
+  if (e9[n] > e21[n] && closes[n] >= e21[n] * 0.995) return 'UP';
+  if (e9[n] < e21[n] && closes[n] <= e21[n] * 1.005) return 'DOWN';
+  return 'FLAT';
+}
+
+function getAiSignalMeta(ticker) {
+  const ai = ticker ? getValidAiCache(ticker) : null;
+  if (!ai) return null;
+  const sent = Number(ai.sentiment) || 0;
+  const vRaw = String(ai.verdict || '').toUpperCase();
+  let dir = 'FLAT';
+  if (sent >= 2 || vRaw.includes('ПОКУП')) dir = 'UP';
+  else if (sent <= -2 || vRaw.includes('ПРОДА') || vRaw.includes('ОСТОРОЖ')) dir = 'DOWN';
+  return { sent, verdict: ai.verdict || 'НЕЙТРАЛЬНО', dir };
+}
+
+function analyzeCandles(candles, latchKey = null, livePrice = null, htfInfo = null, secidForAi = null) {
+  const allCloses = candles.map(c => c.c);
+  const fullEma9 = calcEMA(allCloses, 9);
+  const fullEma21 = calcEMA(allCloses, 21);
+  const fullEma50 = calcEMA(allCloses, 50);
+
+  // Use CLOSED candles only (exclude forming bar)
+  const closed = candles.length > 26 ? candles.slice(0, -1) : candles;
+  const closes = closed.map(c => c.c);
+  const ema9 = calcEMA(closes, 9);
+  const ema21 = calcEMA(closes, 21);
+  const ema50 = calcEMA(closes, 50);
+  const ema12 = calcEMA(closes, 12);
+  const ema26 = calcEMA(closes, 26);
+  const macdLine = ema12.map((v, i) => v - ema26[i]);
+  const macdSig = calcEMA(macdLine, 9);
+
+  const n = closes.length - 1;
+  const closedPrice = closes[n];
+  const displayPrice = livePrice || candles[candles.length - 1].c;
+  const closedTime = closed[n].t ? closed[n].t.slice(5, 16) : '';
+
+  const e9 = ema9[n], e21 = ema21[n], e50 = ema50[n];
+  const prevE9 = ema9[n - 1], prevE21 = ema21[n - 1];
+  const rsi = calcRSI(closes, 14);
+  const macdHist = macdLine[n] - macdSig[n];
+  const prevMacdHist = macdLine[n - 1] - macdSig[n - 1];
+  const { adx, plusDI, minusDI } = calcADX(closed, 14);
+
+  // ATR(14) on closed candles
+  let atrSum = 0;
+  const atrLen = Math.min(14, closed.length - 1);
+  for (let i = closed.length - atrLen; i < closed.length; i++) {
+    const tr = Math.max(
+      closed[i].h - closed[i].l,
+      Math.abs(closed[i].h - closed[i - 1].c),
+      Math.abs(closed[i].l - closed[i - 1].c)
+    );
+    atrSum += tr;
+  }
+  const atr = atrSum / atrLen || closedPrice * 0.015;
+
+  const avgVol = closed.slice(-20, -1).reduce((s, x) => s + x.v, 0) / 19 || 1;
+  const volRatio = closed[n].v / avgVol;
+
+  // === Filter 1: Sideways / Chop Filter (ADX >= 20) ===
+  const hasTrend = adx >= 20;
+
+  // === Filter 2: Dividend Gap / Anomaly Spike Filter ===
+  const prevClose = closed[n - 1]?.c || closedPrice;
+  const gapPct = Math.abs(closed[n].o - prevClose) / prevClose;
+  const barRange = closed[n].h - closed[n].l;
+  const isGapAnomaly = gapPct >= 0.045 || barRange > atr * 3.4;
+
+  // === Filter 3: 2-Bar Consecutive Confirmation ===
+  const twoBarBull = (e9 > e21 && prevE9 > prevE21 && macdHist > 0 && plusDI > minusDI);
+  const twoBarBear = (e9 < e21 && prevE9 < prevE21 && macdHist < 0 && minusDI > plusDI);
+
+  // === Filter 4: Global Trend (EMA50 + Higher Timeframe) ===
+  const macroBullOk = (closedPrice >= e50 * 0.985 || e21 >= e50) && (!htfInfo || htfInfo.trend !== 'DOWN');
+  const macroBearOk = (closedPrice <= e50 * 1.015 || e21 <= e50) && (!htfInfo || htfInfo.trend !== 'UP');
+
+  // === Score calculation ===
+  let score = 0;
+  const reasons = [];
+
+  if (e9 > e21) {
+    score += 2.0;
+    if (prevE9 > prevE21) { score += 0.8; reasons.push('подтверждённый рост EMA9 > EMA21'); }
+  } else {
+    score -= 2.0;
+    if (prevE9 < prevE21) { score -= 0.8; reasons.push('подтверждённое падение EMA9 < EMA21'); }
+  }
+
+  if (plusDI > minusDI) score += 1.2;
+  else score -= 1.2;
+
+  if (rsi < 33) { score += 1.8; reasons.push(`перепроданность RSI (${rsi.toFixed(0)})`); }
+  else if (rsi > 70) { score -= 1.8; reasons.push(`перекупленность RSI (${rsi.toFixed(0)})`); }
+  else if (rsi >= 52 && rsi <= 66) { score += 0.8; }
+  else if (rsi <= 48 && rsi >= 34) { score -= 0.8; }
+
+  if (macdHist > 0 && macdHist >= prevMacdHist) { score += 1.4; reasons.push('усиливающийся MACD'); }
+  else if (macdHist < 0 && macdHist <= prevMacdHist) { score -= 1.4; reasons.push('падающий MACD'); }
+
+  if (volRatio >= 1.2) {
+    const dir = closed[n].c >= closed[n].o ? 1 : -1;
+    score += dir * 0.7;
+    reasons.push(dir > 0 ? 'поддержка объёмом покупок' : 'давление объёмом продаж');
+  }
+
+  // === Levels & Net Risk/Reward check ===
+  const feeRound = Number(state.cfg.feeRate ?? 0.0006) * 2;
+  const rawBuyTarget = displayPrice + atr * 2.8;
+  const rawBuyStop = displayPrice - atr * 1.4;
+  const netRewardPct = ((rawBuyTarget - displayPrice) / displayPrice) - feeRound;
+  const riskPct = (displayPrice - rawBuyStop) / displayPrice;
+  const rrRatio = riskPct > 0 ? (netRewardPct / riskPct) : 0;
+  const rrOk = rrRatio >= 1.6 && netRewardPct >= 0.015;
+
+  // === Filter 5: Fractal Support / Resistance Guard (blocks panic SELL at local bottom) ===
+  const srLevels = findPivotLevels(closed);
+  const nearSupport = Boolean(srLevels.support && displayPrice <= srLevels.support * 1.018 && displayPrice >= srLevels.support * 0.990);
+  const nearResistance = Boolean(srLevels.resistance && displayPrice >= srLevels.resistance * 0.985 && displayPrice <= srLevels.resistance * 1.008);
+
+  // === Verdict Engine ('all' = frequent actionable signals, 'strict' = conservative filtered) ===
+  const isAllMode = (state.scanMode || 'all') === 'all';
+  const prevState = latchKey ? state.latchedSignals[latchKey] : null;
+  let verdict = 'HOLD';
+  let blockedReason = '';
+  let supportBounceGuard = false;
+
+  const canBuyStrict = hasTrend && !isGapAnomaly && twoBarBull && macroBullOk && rrOk && !nearResistance && rsi < 69;
+  const canSellStrict = hasTrend && !isGapAnomaly && twoBarBear && macroBearOk && !nearSupport && rsi > 38;
+
+  // Frequent / actionable conditions so real BUY and SELL signals appear regularly
+  const bullImpulse = (e9 > e21) || (plusDI > minusDI) || (macdHist > 0) || (rsi < 38) || nearSupport;
+  const bearImpulse = (e9 < e21) || (minusDI > plusDI) || (macdHist < 0) || (rsi > 64) || nearResistance;
+  const canBuyAll = !isGapAnomaly && rsi < 75 && (score >= 1.2 || (rsi <= 36 && nearSupport) || (e9 > e21 && macdHist >= prevMacdHist));
+  const canSellAll = !isGapAnomaly && rsi > 28 && (score <= -1.2 || rsi >= 65 || nearResistance || (e9 < e21 && macdHist <= prevMacdHist));
+
+  if (!isAllMode) {
+    if (prevState === 'BUY') {
+      if (score <= -3.2 && canSellStrict) verdict = 'SELL';
+      else if (score <= 0.6 || !macroBullOk || rsi > 74) verdict = 'HOLD';
+      else verdict = 'BUY';
+    } else if (prevState === 'SELL') {
+      if (score >= 3.2 && canBuyStrict) verdict = 'BUY';
+      else if (score >= -0.6 || !macroBearOk || nearSupport || rsi <= 38) {
+        verdict = 'HOLD';
+        if (nearSupport || rsi <= 38) {
+          supportBounceGuard = true;
+          blockedReason = `Продажа отменена: цена у поддержки (${srLevels.support ? fmtPrice(srLevels.support) + ' ₽' : 'локальное дно'}) или RSI низкий (${rsi.toFixed(0)}) — вероятен отскок вверх.`;
+        }
+      } else verdict = 'SELL';
+    } else {
+      if (score >= 3.4) {
+        if (canBuyStrict) verdict = 'BUY';
+        else {
+          if (!hasTrend) blockedReason = `Сигнал покупки заблокирован: на рынке боковик (ADX ${adx.toFixed(0)} < 20).`;
+          else if (isGapAnomaly) blockedReason = 'Сигнал заблокирован: резкий гэп или аномальная свеча (возможен дивгэп).';
+          else if (nearResistance) blockedReason = `Покупка заблокирована: цена упёрлась в сопротивление (${fmtPrice(srLevels.resistance)} ₽) — ждём пробоя.`;
+          else if (!macroBullOk) blockedReason = `Сигнал покупки заблокирован: старший тренд (${htfInfo ? htfInfo.label : 'EMA50'}) направлен вниз.`;
+          else if (!twoBarBull) blockedReason = 'Ждём подтверждения второй закрытой свечой (защита от ложного пробоя).';
+          else if (!rrOk) blockedReason = 'Слабый запас хода до цели с учётом комиссии Сбера.';
+          else if (rsi >= 69) blockedReason = `Покупка заблокирована: акция уже перегрета (RSI ${rsi.toFixed(0)}).`;
+        }
+      } else if (score <= -3.4) {
+        if (canSellStrict) verdict = 'SELL';
+        else {
+          if (nearSupport || rsi <= 38) {
+            supportBounceGuard = true;
+            blockedReason = `Продажа заблокирована: цена у поддержки (${srLevels.support ? fmtPrice(srLevels.support) + ' ₽' : 'локальное дно'}) или RSI низкий (${rsi.toFixed(0)}) — продавать на дне рискованно, вероятен отскок.`;
+          }
+          else if (!hasTrend) blockedReason = `Сигнал продажи заблокирован: на рынке боковик (ADX ${adx.toFixed(0)} < 20).`;
+          else if (isGapAnomaly) blockedReason = 'Продажа заблокирована: обнаружен резкий гэп (возможен дивидендный гэп).';
+          else if (!macroBearOk) blockedReason = `Продажа заблокирована: старший тренд (${htfInfo ? htfInfo.label : 'EMA50'}) остаётся растущим.`;
+          else if (!twoBarBear) blockedReason = 'Ждём подтверждения разворота второй закрытой свечой.';
+        }
+      }
+    }
+  } else {
+    // 'all' mode: clear actionable BUY / SELL decisions
+    if (canBuyAll && (!canSellAll || score >= 0)) {
+      verdict = 'BUY';
+    } else if (canSellAll) {
+      verdict = 'SELL';
+    } else {
+      verdict = 'HOLD';
+      if (rsi <= 40 || nearSupport) {
+        blockedReason = `Ждём откат/вход: цена внизу (RSI ${rsi.toFixed(0)}), лимитка у поддержки ${srLevels.support ? fmtPrice(srLevels.support) + ' ₽' : fmtPrice(displayPrice - atr) + ' ₽'}.`;
+      } else if (rsi >= 60 || nearResistance) {
+        blockedReason = `Фиксация/осторожно: цена у верха (RSI ${rsi.toFixed(0)}), продажа у сопротивления ${srLevels.resistance ? fmtPrice(srLevels.resistance) + ' ₽' : fmtPrice(displayPrice + atr * 1.5) + ' ₽'}.`;
+      } else {
+        blockedReason = `Нейтральная зона (RSI ${rsi.toFixed(0)}): вход у ${fmtPrice(displayPrice - atr * 0.8)} ₽, продажа у ${fmtPrice(displayPrice + atr * 1.8)} ₽.`;
+      }
+    }
+  }
+
+  if (latchKey) {
+    state.latchedSignals[latchKey] = verdict;
+    try { safeStorage.set('ss_latched', JSON.stringify(state.latchedSignals)); } catch (e) {}
+  }
+
+  let label = supportBounceGuard ? 'ОТКАТ К ПОДДЕРЖКЕ' : (!hasTrend ? 'ЖДАТЬ (БОКОВИК)' : 'ЖДАТЬ / ДЕРЖАТЬ');
+  let cls = 'hold';
+  let target = rawBuyTarget;
+  let stop = rawBuyStop;
+
+  if (verdict === 'BUY') {
+    label = 'ПОКУПАТЬ ✓';
+    cls = 'buy';
+    target = rawBuyTarget;
+    stop = rawBuyStop;
+  } else if (verdict === 'SELL') {
+    label = 'ПРОДАВАТЬ ✓';
+    cls = 'sell';
+    target = displayPrice - atr * 2.6;
+    stop = displayPrice + atr * 1.4;
+  }
+
+  const confidence = verdict === 'HOLD'
+    ? Math.min(72, Math.max(45, Math.round(50 + Math.abs(score) * 3)))
+    : Math.min(95, Math.max(68, Math.round(58 + Math.abs(score) * 6.5 + (adx >= 25 ? 5 : 0))));
+
+  const filters = [
+    { name: `ADX ${adx.toFixed(0)}`, status: hasTrend ? 'ok' : 'bad', tip: hasTrend ? 'Есть тренд' : 'Боковик' },
+    {
+      name: htfInfo ? `Тренд ${htfInfo.label}: ${htfInfo.trend === 'UP' ? '↑' : htfInfo.trend === 'DOWN' ? '↓' : '→'}` : 'EMA50',
+      status: verdict === 'BUY' ? (macroBullOk ? 'ok' : 'bad') : verdict === 'SELL' ? (macroBearOk ? 'ok' : 'bad') : (htfInfo?.trend === 'UP' ? 'ok' : htfInfo?.trend === 'DOWN' ? 'bad' : 'warn')
+    },
+    { name: '2 свечи', status: (twoBarBull || twoBarBear) ? 'ok' : 'warn' },
+    { name: isGapAnomaly ? 'Гэп!' : 'Без гэпа', status: isGapAnomaly ? 'bad' : 'ok' },
+    { name: `R:R ${rrRatio.toFixed(1)}`, status: rrOk ? 'ok' : 'warn' },
+    { name: nearSupport ? 'У поддержки' : (nearResistance ? 'У сопр.' : 'Уровень OK'), status: (nearSupport || nearResistance) ? 'warn' : 'ok' }
+  ];
+
+  const finalReason = blockedReason
+    ? blockedReason
+    : (reasons.length ? ('Подтверждено: ' + reasons.join(', ') + '.') : 'Рынок без выраженного импульса — входить рано.');
+
+  const resultObj = {
+    verdict, label, cls, score, confidence,
+    price: displayPrice, closedPrice, closedTime,
+    target, stop, rsi, adx, macdHist, volRatio, rrRatio,
+    ema9: fullEma9, ema21: fullEma21, ema50: fullEma50,
+    filters, passedAll: verdict !== 'HOLD',
+    reason: finalReason
+  };
+  resultObj.optimal = calcOptimalPoints(candles, resultObj);
+
+  // === Unified Consensus Check (Tech + 12-bar Trajectory + AI News) ===
+  const tickerKey = secidForAi || (latchKey ? String(latchKey).split('_')[0] : state.ticker);
+  const fc = calcPriceForecast(candles, resultObj, state.tf, tickerKey);
+  resultObj.forecast = fc;
+  const aiMeta = getAiSignalMeta(tickerKey);
+  resultObj.aiMeta = aiMeta;
+
+  let conflictNote = '';
+  let consensusNote = '';
+
+  if (resultObj.verdict === 'SELL') {
+    const fcUp = fc && fc.direction === 'UP';
+    const aiUp = aiMeta && aiMeta.dir === 'UP';
+    if (fcUp && aiUp) {
+      resultObj.verdict = 'HOLD';
+      resultObj.cls = 'hold';
+      resultObj.label = 'ОСТОРОЖНО: ПРОГНОЗ ВВЕРХ';
+      resultObj.confidence = Math.min(65, resultObj.confidence);
+      conflictNote = `Конфликт данных: индикаторы видят откат, но траектория (${fc.dirLabel}) и ИИ-новости (${aiMeta.sent > 0 ? '+' : ''}${aiMeta.sent}/10) смотрят вверх — продажа отменена.`;
+    } else if (fcUp || aiUp) {
+      resultObj.cls = 'hold';
+      resultObj.label = 'ЧАСТИЧНАЯ ПРОДАЖА ⚠';
+      resultObj.confidence = Math.max(52, resultObj.confidence - 14);
+      const sourceUp = fcUp ? `траектория на графике (${fc.dirLabel})` : `ИИ-новости (${aiMeta.sent > 0 ? '+' : ''}${aiMeta.sent}/10)`;
+      conflictNote = `Расхождение: техника за продажу, но ${sourceUp} указывает на рост — фиксируйте только часть прибыли или подтяните стоп.`;
+    } else if (fc && fc.direction === 'DOWN') {
+      consensusNote = `Подтверждено траекторией (${fc.dirLabel})${aiMeta && aiMeta.dir === 'DOWN' ? ` и ИИ (${aiMeta.sent}/10)` : ''}.`;
+    }
+  } else if (resultObj.verdict === 'BUY') {
+    const fcDown = fc && fc.direction === 'DOWN';
+    const aiDown = aiMeta && aiMeta.dir === 'DOWN';
+    if (fcDown && aiDown) {
+      resultObj.verdict = 'HOLD';
+      resultObj.cls = 'hold';
+      resultObj.label = 'ОТМЕНА ВХОДА (ПРОГНОЗ ↓)';
+      resultObj.confidence = Math.min(62, resultObj.confidence);
+      conflictNote = `Конфликт данных: есть локальный импульс, но траектория (${fc.dirLabel}) и ИИ-новости (${aiMeta.sent}/10) идут вниз — вход заблокирован.`;
+    } else if (fcDown || aiDown) {
+      resultObj.cls = 'hold';
+      resultObj.label = 'ПОКУПКА ТОЛЬКО ОТ УРОВНЯ ⚠';
+      resultObj.confidence = Math.max(54, resultObj.confidence - 12);
+      const sourceDown = fcDown ? `траектория (${fc.dirLabel})` : `ИИ-фон (${aiMeta.sent}/10)`;
+      conflictNote = `Расхождение: техника за вход, но ${sourceDown} смотрит вниз — не берите по рынку, ставьте лимитку только у поддержки ${resultObj.optimal ? fmtPrice(resultObj.optimal.entryMid) + ' ₽' : ''}.`;
+    } else if (fc && fc.direction === 'UP') {
+      consensusNote = `Согласовано с траекторией (${fc.dirLabel})${aiMeta && aiMeta.dir === 'UP' ? ` и ИИ (+${aiMeta.sent}/10)` : ''}.`;
+    }
+  } else if (resultObj.verdict === 'HOLD' && fc && aiMeta && fc.direction === aiMeta.dir && fc.direction !== 'FLAT') {
+    if (fc.direction === 'UP' && rsi < 66 && !isGapAnomaly) {
+      resultObj.verdict = 'BUY';
+      resultObj.cls = 'buy';
+      resultObj.label = 'ПОКУПАТЬ (КОНСЕНСУС) ✓';
+      resultObj.confidence = Math.min(84, Math.max(66, resultObj.confidence + 10));
+      consensusNote = `Консенсус: траектория (${fc.dirLabel}) и ИИ-новости (+${aiMeta.sent}/10) согласованно указывают на рост.`;
+    } else if (fc.direction === 'DOWN' && rsi > 42 && !isGapAnomaly) {
+      resultObj.verdict = 'SELL';
+      resultObj.cls = 'sell';
+      resultObj.label = 'ПРОДАВАТЬ (КОНСЕНСУС) ✓';
+      resultObj.confidence = Math.min(84, Math.max(66, resultObj.confidence + 10));
+      consensusNote = `Консенсус: траектория (${fc.dirLabel}) и ИИ-новости (${aiMeta.sent}/10) согласованно указывают на снижение.`;
+    }
+  }
+
+  if (fc) {
+    resultObj.filters.push({
+      name: `Прогноз: ${fc.direction === 'UP' ? '↗' : (fc.direction === 'DOWN' ? '↘' : '→')}`,
+      status: resultObj.verdict === 'BUY' ? (fc.direction === 'UP' ? 'ok' : 'bad') : (resultObj.verdict === 'SELL' ? (fc.direction === 'DOWN' ? 'ok' : 'bad') : (fc.direction === 'UP' ? 'ok' : fc.direction === 'DOWN' ? 'bad' : 'warn'))
+    });
+  }
+  if (aiMeta) {
+    resultObj.filters.push({
+      name: `ИИ: ${aiMeta.sent > 0 ? '+' : ''}${aiMeta.sent}/10`,
+      status: resultObj.verdict === 'BUY' ? (aiMeta.dir === 'UP' ? 'ok' : 'bad') : (resultObj.verdict === 'SELL' ? (aiMeta.dir === 'DOWN' ? 'ok' : 'bad') : (aiMeta.dir === 'UP' ? 'ok' : aiMeta.dir === 'DOWN' ? 'bad' : 'warn'))
+    });
+  }
+
+  resultObj.passedAll = resultObj.verdict !== 'HOLD';
+  resultObj.hasConflict = Boolean(conflictNote);
+  if (conflictNote) {
+    resultObj.reason = conflictNote + ' ' + resultObj.reason;
+  } else if (consensusNote) {
+    resultObj.reason = consensusNote + ' ' + resultObj.reason;
+  }
+
+  return resultObj;
+}
+
+
+// === RSI Series (Wilder RMA) for Chart Sub-pane ===
+function calcRsiSeries(closes, period = 14) {
+  const out = new Array(closes.length).fill(50);
+  if (closes.length <= period) return out;
+  let avgGain = 0, avgLoss = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d > 0) avgGain += d;
+    else avgLoss -= d;
+  }
+  avgGain /= period;
+  avgLoss /= period;
+  out[period] = avgLoss === 0 ? 100 : (100 - 100 / (1 + avgGain / avgLoss));
+  for (let i = period + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    avgGain = (avgGain * (period - 1) + (d > 0 ? d : 0)) / period;
+    avgLoss = (avgLoss * (period - 1) + (d < 0 ? -d : 0)) / period;
+    out[i] = avgLoss === 0 ? (avgGain === 0 ? 50 : 100) : (100 - 100 / (1 + avgGain / avgLoss));
+  }
+  return out;
+}
+
+// === Automatic Fractal Support & Resistance Levels ===
+function findPivotLevels(data) {
+  if (data.length < 15) return { support: null, resistance: null };
+  const lastPrice = data[data.length - 1].c;
+  const lows = [], highs = [];
+  for (let i = 2; i < data.length - 2; i++) {
+    const c = data[i];
+    if (c.l <= data[i-1].l && c.l <= data[i-2].l && c.l <= data[i+1].l && c.l <= data[i+2].l) {
+      lows.push(c.l);
+    }
+    if (c.h >= data[i-1].h && c.h >= data[i-2].h && c.h >= data[i+1].h && c.h >= data[i+2].h) {
+      highs.push(c.h);
+    }
+  }
+  const below = lows.filter(p => p < lastPrice * 0.997).sort((a, b) => b - a);
+  const above = highs.filter(p => p > lastPrice * 1.003).sort((a, b) => a - b);
+  return {
+    support: below[0] || null,
+    resistance: above[0] || null
+  };
+}
+
+
+// === Optimal Entry & Sell Points Engine v12 ===
+function calcOptimalPoints(candles, s) {
+  if (!candles || candles.length < 15 || !s) return null;
+  const closed = candles.length > 26 ? candles.slice(0, -1) : candles;
+  const displayPrice = s.price || candles[candles.length - 1].c;
+  const n = closed.length - 1;
+
+  // ATR(14)
+  let atrSum = 0;
+  const atrLen = Math.min(14, closed.length - 1);
+  for (let i = closed.length - atrLen; i < closed.length; i++) {
+    atrSum += Math.max(
+      closed[i].h - closed[i].l,
+      Math.abs(closed[i].h - closed[i - 1].c),
+      Math.abs(closed[i].l - closed[i - 1].c)
+    );
+  }
+  const atr = atrSum / atrLen || displayPrice * 0.015;
+
+  // Collect all fractal supports & resistances
+  const lows = [], highs = [];
+  for (let i = 2; i < closed.length - 2; i++) {
+    const c = closed[i];
+    if (c.l <= closed[i-1].l && c.l <= closed[i-2].l && c.l <= closed[i+1].l && c.l <= closed[i+2].l) lows.push(c.l);
+    if (c.h >= closed[i-1].h && c.h >= closed[i-2].h && c.h >= closed[i+1].h && c.h >= closed[i+2].h) highs.push(c.h);
+  }
+
+  const supportsBelow = lows.filter(p => p < displayPrice * 0.998).sort((a, b) => b - a);
+  const resAbove = highs.filter(p => p > displayPrice * 1.005).sort((a, b) => a - b);
+  const nearSup = supportsBelow[0] || null;
+  const ema21Val = s.ema21 ? s.ema21[s.ema21.length - 1] : displayPrice;
+
+  // Determine optimal entry zone (buy on support or pullback to EMA21, not at local highs)
+  let entryLow, entryHigh;
+  if (nearSup && (displayPrice - nearSup) <= atr * 3.8) {
+    entryLow = nearSup;
+    entryHigh = Math.min(displayPrice * 1.002, nearSup + atr * 0.55);
+  } else if (ema21Val < displayPrice && (displayPrice - ema21Val) <= atr * 3.2) {
+    entryLow = ema21Val - atr * 0.25;
+    entryHigh = ema21Val + atr * 0.30;
+  } else if (s.rsi <= 40) {
+    entryLow = displayPrice - atr * 0.45;
+    entryHigh = displayPrice + atr * 0.15;
+  } else {
+    entryLow = displayPrice - atr * 1.1;
+    entryHigh = displayPrice - atr * 0.45;
+  }
+
+  if (entryLow > entryHigh) {
+    const tmp = entryLow;
+    entryLow = entryHigh;
+    entryHigh = tmp;
+  }
+  const entryMid = (entryLow + entryHigh) / 2;
+
+  // Commission & tax settings for net profit display
+  const feeRate = Number(state.cfg.feeRate ?? 0.0006);
+  const useTax = Boolean(state.cfg.useTax);
+  const netPctFrom = (buyP, sellP) => {
+    const gross = sellP - buyP;
+    const fee = (buyP + sellP) * feeRate;
+    const beforeTax = gross - fee;
+    const tax = (useTax && beforeTax > 0) ? beforeTax * 0.13 : 0;
+    return buyP > 0 ? ((beforeTax - tax) / buyP) * 100 : 0;
+  };
+
+  // Optimal Sell 1 (TP1 - fast conservative profit, guaranteed above fees)
+  const minTp1 = entryMid + Math.max(atr * 1.7, entryMid * (feeRate * 2 + 0.012));
+  const resForTp1 = resAbove.find(r => r >= minTp1 && r <= entryMid + atr * 3.2);
+  const sell1 = resForTp1 || minTp1;
+
+  // Optimal Sell 2 (TP2 - main target)
+  const minTp2 = Math.max(sell1 + atr * 1.1, entryMid + atr * 3.1);
+  const resForTp2 = resAbove.find(r => r >= minTp2 && r <= entryMid + atr * 6.0);
+  const sell2 = resForTp2 || minTp2;
+
+  // Protective Stop-Loss (below support / entry zone)
+  const stop = Math.min(entryLow - atr * 0.65, entryMid - atr * 1.3);
+
+  const inEntryZone = displayPrice <= entryHigh * 1.006 && displayPrice >= entryLow * 0.992;
+  const belowZone = displayPrice < entryLow * 0.992;
+  const distToEntryPct = displayPrice > 0 ? ((entryHigh - displayPrice) / displayPrice) * 100 : 0;
+
+  const tp1NetPct = netPctFrom(entryMid, sell1);
+  const tp2NetPct = netPctFrom(entryMid, sell2);
+  const stopPct = entryMid > 0 ? ((stop - entryMid) / entryMid) * 100 : 0;
+  const risk = Math.max(0.0001, entryMid - stop);
+  const rr1 = (sell1 - entryMid) / risk;
+  const rr2 = (sell2 - entryMid) / risk;
+
+  // Exact breakeven price above entryMid covering round-trip broker fee
+  const breakeven = entryMid * (1 + feeRate) / Math.max(0.0001, 1 - feeRate);
+
+  return {
+    entryLow, entryHigh, entryMid, breakeven,
+    sell1, sell2, stop,
+    tp1NetPct, tp2NetPct, stopPct,
+    rr1, rr2,
+    inEntryZone, belowZone, distToEntryPct
+  };
+}
+
+// Find clean swing/momentum Buy & Sell markers on chart candles
+function findBestTradeMarkers(candles, ema9, ema21, rsiArr) {
+  const markers = [];
+  if (!candles || candles.length < 20) return markers;
+  let lastType = '';
+  let lastIdx = -10;
+
+  for (let i = 4; i < candles.length - 2; i++) {
+    const c = candles[i];
+    const isSwingLow =
+      c.l <= candles[i-1].l && c.l <= candles[i-2].l && c.l <= candles[i-3].l &&
+      c.l <= candles[i+1].l && c.l <= candles[i+2].l;
+    const isSwingHigh =
+      c.h >= candles[i-1].h && c.h >= candles[i-2].h && c.h >= candles[i-3].h &&
+      c.h >= candles[i+1].h && c.h >= candles[i+2].h;
+
+    const bullCross = ema9 && ema21 && ema9[i] > ema21[i] && ema9[i-1] <= ema21[i-1];
+    const bearCross = ema9 && ema21 && ema9[i] < ema21[i] && ema9[i-1] >= ema21[i-1];
+    const rsi = rsiArr ? rsiArr[i] : 50;
+
+    const minGap = 5;
+    if ((i - lastIdx) < minGap) continue;
+
+    if ((isSwingLow && rsi <= 48) || (bullCross && rsi < 62)) {
+      if (lastType !== 'BUY' || (i - lastIdx) >= 12) {
+        markers.push({ idx: i, type: 'BUY', price: c.l, label: 'Вход' });
+        lastType = 'BUY';
+        lastIdx = i;
+      }
+    } else if ((isSwingHigh && rsi >= 54) || (bearCross && rsi > 38)) {
+      if (lastType !== 'SELL' || (i - lastIdx) >= 12) {
+        markers.push({ idx: i, type: 'SELL', price: c.h, label: 'Продажа' });
+        lastType = 'SELL';
+        lastIdx = i;
+      }
+    }
+  }
+  return markers.slice(-16);
+}
+
+
+// === Future Price Trajectory Forecast Engine v13 (12 bars ahead) ===
+function getTfStepSec(tf, candles) {
+  if (candles && candles.length >= 3) {
+    const diffs = [];
+    for (let i = Math.max(1, candles.length - 8); i < candles.length; i++) {
+      const d = parseMoexTime(candles[i].t) - parseMoexTime(candles[i - 1].t);
+      if (d > 0 && d <= 86400 * 7) diffs.push(d);
+    }
+    if (diffs.length) {
+      diffs.sort((a, b) => a - b);
+      return diffs[Math.floor(diffs.length / 2)];
+    }
+  }
+  if (tf === 10) return 600;
+  if (tf === 60) return 3600;
+  if (tf === 24) return 86400;
+  return 604800;
+}
+
+function calcPriceForecast(candles, s, tf, tickerOverride = null) {
+  if (!candles || candles.length < 20 || !s) return null;
+  const closed = candles.length > 26 ? candles.slice(0, -1) : candles;
+  const lastPrice = s.price || candles[candles.length - 1].c;
+  const lastTime = parseMoexTime(candles[candles.length - 1].t) || Math.floor(Date.now() / 1000);
+  const stepSec = getTfStepSec(tf, candles);
+
+  // ATR(14)
+  let atrSum = 0;
+  const atrLen = Math.min(14, closed.length - 1);
+  for (let i = closed.length - atrLen; i < closed.length; i++) {
+    atrSum += Math.max(
+      closed[i].h - closed[i].l,
+      Math.abs(closed[i].h - closed[i - 1].c),
+      Math.abs(closed[i].l - closed[i - 1].c)
+    );
+  }
+  const atr = atrSum / atrLen || lastPrice * 0.015;
+
+  // Linear regression slope over last 20 closed bars
+  const win = closed.slice(-20);
+  const m = win.length;
+  let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+  for (let i = 0; i < m; i++) {
+    sumX += i;
+    sumY += win[i].c;
+    sumXY += i * win[i].c;
+    sumXX += i * i;
+  }
+  const denom = (m * sumXX - sumX * sumX) || 1;
+  const regSlope = (m * sumXY - sumX * sumY) / denom; // RUB per bar
+
+  // Momentum from EMA9 - EMA21
+  const e9 = s.ema9 ? s.ema9[s.ema9.length - 1] : lastPrice;
+  const e21 = s.ema21 ? s.ema21[s.ema21.length - 1] : lastPrice;
+  const emaSlope = (e9 - e21) / 8;
+
+  // ADX strength weight (0.35 in flat, up to 1.0 in strong trend)
+  const adxW = Math.min(1.0, Math.max(0.35, (s.adx || 18) / 30));
+
+  // RSI mean-reversion adjustment
+  let rsiBias = 0;
+  if (s.rsi >= 68) rsiBias = -atr * 0.14 * ((s.rsi - 65) / 15);
+  else if (s.rsi <= 34) rsiBias = atr * 0.16 * ((36 - s.rsi) / 15);
+
+  // Optional AI news sentiment adjustment if user already fetched Gemini news for this ticker
+  const aiData = getValidAiCache(tickerOverride || state.ticker);
+  const aiSent = aiData ? Number(aiData.sentiment || 0) : 0;
+  const aiBias = aiSent ? (aiSent / 10) * atr * 0.10 : 0;
+
+  // Combined drift per bar, capped at +/- 0.42 ATR per bar so trajectory stays realistic
+  let drift = (regSlope * 0.45 + emaSlope * 0.55) * adxW + rsiBias + aiBias;
+  const maxDrift = atr * 0.42;
+  drift = Math.max(-maxDrift, Math.min(maxDrift, drift));
+
+  const sr = findPivotLevels(closed);
+  const op = s.optimal;
+  const steps = 12;
+
+  const midPts = [{ time: lastTime, value: lastPrice }];
+  const upperPts = [{ time: lastTime, value: lastPrice }];
+  const lowerPts = [{ time: lastTime, value: lastPrice }];
+
+  // Realistic 2-phase wave: if bullish and price is above entry zone, model slight pullback first (bars 1-3) then rally
+  const needPullback = drift > 0 && op && !op.inEntryZone && !op.belowZone && (lastPrice - op.entryHigh) < atr * 2.2;
+  const pullbackTarget = needPullback ? op.entryHigh : lastPrice;
+
+  let cur = lastPrice;
+  for (let k = 1; k <= steps; k++) {
+    const t = lastTime + k * stepSec;
+    if (needPullback && k <= 3) {
+      // Gentle pullback toward optimal entry zone
+      const frac = k / 3;
+      cur = lastPrice + (pullbackTarget - lastPrice) * frac;
+    } else {
+      // Momentum decay over horizon
+      const decay = Math.pow(0.93, k - 1);
+      let nextVal = cur + drift * decay;
+      // Soft resistance / support damping
+      if (sr.resistance && nextVal > sr.resistance && drift > 0) {
+        nextVal = sr.resistance + (nextVal - sr.resistance) * 0.45;
+      }
+      if (sr.support && nextVal < sr.support && drift < 0) {
+        nextVal = sr.support - (sr.support - nextVal) * 0.45;
+      }
+      cur = Math.max(lastPrice * 0.65, nextVal);
+    }
+
+    const spread = atr * 0.78 * Math.sqrt(k / 3.5);
+    midPts.push({ time: t, value: Number(cur.toFixed(4)) });
+    upperPts.push({ time: t, value: Number((cur + spread).toFixed(4)) });
+    lowerPts.push({ time: t, value: Number(Math.max(0.001, cur - spread).toFixed(4)) });
+  }
+
+  const endPrice = midPts[midPts.length - 1].value;
+  const endUpper = upperPts[upperPts.length - 1].value;
+  const endLower = lowerPts[lowerPts.length - 1].value;
+  const chgPct = lastPrice > 0 ? ((endPrice - lastPrice) / lastPrice) * 100 : 0;
+
+  let direction = 'FLAT';
+  let dirLabel = '→ Боковик';
+  let lineColor = '#f0b90b';
+  if (chgPct >= 0.6) {
+    direction = 'UP';
+    dirLabel = `↗ Рост (+${chgPct.toFixed(2)}%)`;
+    lineColor = '#00e676';
+  } else if (chgPct <= -0.6) {
+    direction = 'DOWN';
+    dirLabel = `↘ Снижение (${chgPct.toFixed(2)}%)`;
+    lineColor = '#ff5252';
+  } else {
+    dirLabel = `→ Боковик (${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%)`;
+  }
+
+  // Pick planned entry & exit indices on forecast line if upside is profitable
+  let plannedEntryPt = null;
+  let plannedExitPt = null;
+  if (direction === 'UP' && op) {
+    plannedEntryPt = needPullback ? midPts[3] : midPts[1];
+    plannedExitPt = midPts[steps];
+  }
+
+  return {
+    midPts, upperPts, lowerPts,
+    endPrice, endUpper, endLower, chgPct,
+    direction, dirLabel, lineColor,
+    usedAi: Boolean(aiData),
+    aiSent,
+    plannedEntryPt, plannedExitPt
+  };
+}
+
+// === Historical Strategy Backtester (with Sber Commission!) ===
+function runBacktest() {
+  if (!state.candles || state.candles.length < 45) {
+    return showToast('Недостаточно свечей для теста на истории');
+  }
+  const candles = state.candles;
+  const closes = candles.map(c => c.c);
+  const ema9 = calcEMA(closes, 9);
+  const ema21 = calcEMA(closes, 21);
+  const ema50 = calcEMA(closes, 50);
+  const ema12 = calcEMA(closes, 12);
+  const ema26 = calcEMA(closes, 26);
+  const macdLine = ema12.map((v, i) => v - ema26[i]);
+  const macdSig = calcEMA(macdLine, 9);
+  const rsiArr = calcRsiSeries(closes, 14);
+
+  const feeRound = Number(state.cfg.feeRate ?? 0.0006) * 2;
+  let inPos = false;
+  let entryPrice = 0, target = 0, stop = 0;
+  let equity = 100;
+  let peak = 100;
+  let maxDD = 0;
+  let wins = 0, losses = 0, grossWin = 0, grossLoss = 0;
+  const markers = [];
+
+  for (let i = 32; i < candles.length - 1; i++) {
+    // ATR(14) at bar i
+    let atrSum = 0;
+    for (let k = i - 13; k <= i; k++) {
+      atrSum += Math.max(candles[k].h - candles[k].l, Math.abs(candles[k].h - candles[k-1].c), Math.abs(candles[k].l - candles[k-1].c));
+    }
+    const atr = atrSum / 14 || candles[i].c * 0.015;
+    const nextBar = candles[i + 1];
+
+    if (inPos) {
+      let exitPrice = null;
+      if (nextBar.l <= stop) exitPrice = stop;
+      else if (nextBar.h >= target) exitPrice = target;
+      else if (ema9[i] < ema21[i] && (macdLine[i] - macdSig[i]) < 0) exitPrice = nextBar.o;
+
+      if (exitPrice !== null) {
+        const ret = ((exitPrice - entryPrice) / entryPrice) - feeRound;
+        equity *= (1 + ret);
+        if (equity > peak) peak = equity;
+        const dd = ((peak - equity) / peak) * 100;
+        if (dd > maxDD) maxDD = dd;
+        if (ret >= 0) { wins++; grossWin += ret; }
+        else { losses++; grossLoss += Math.abs(ret); }
+        markers.push({ idx: i + 1, type: 'SELL', price: exitPrice, ret });
+        inPos = false;
+      }
+    } else {
+      // Entry condition mirrors v7 multi-filter logic
+      const slice = candles.slice(Math.max(0, i - 30), i + 1);
+      const { adx, plusDI, minusDI } = calcADX(slice, 14);
+      const macdH = macdLine[i] - macdSig[i];
+      const gapPct = Math.abs(candles[i].o - candles[i-1].c) / candles[i-1].c;
+      const cond = adx >= 20 && plusDI > minusDI &&
+        ema9[i] > ema21[i] && ema9[i-1] > ema21[i-1] &&
+        candles[i].c >= ema50[i] * 0.985 &&
+        macdH > 0 && rsiArr[i] < 68 && gapPct < 0.045;
+
+      if (cond) {
+        entryPrice = nextBar.o;
+        target = entryPrice + atr * 2.8;
+        stop = entryPrice - atr * 1.4;
+        inPos = true;
+        markers.push({ idx: i + 1, type: 'BUY', price: entryPrice });
+      }
+    }
+  }
+
+  // Close open position at last close for stats
+  if (inPos) {
+    const lastP = candles[candles.length - 1].c;
+    const ret = ((lastP - entryPrice) / entryPrice) - feeRound;
+    equity *= (1 + ret);
+    if (ret >= 0) { wins++; grossWin += ret; }
+    else { losses++; grossLoss += Math.abs(ret); }
+  }
+
+  state.btMarkers = markers;
+  const totalTrades = wins + losses;
+  const winRate = totalTrades ? Math.round((wins / totalTrades) * 100) : 0;
+  const netPct = equity - 100;
+  const pf = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : (grossWin > 0 ? '∞' : '0.00');
+
+  $('backtestCard').style.display = 'block';
+  $('btSummary').textContent = totalTrades
+    ? `Проверено на ${candles.length} закрытых свечах ${state.ticker} (с учётом комиссии ${(feeRound*100).toFixed(2)}%). Стрелки ▲/▼ показаны на графике.`
+    : `За последние ${candles.length} свечей по ${state.ticker} не было ни одного входа, прошедшего все строгие фильтры (защита от боковика).`;
+
+  $('btGrid').innerHTML = `
+    <div class="bt-box"><div class="bt-lbl">Чистый итог</div><div class="bt-val ${netPct >= 0 ? 'up' : 'down'}">${netPct >= 0 ? '+' : ''}${netPct.toFixed(2)}%</div></div>
+    <div class="bt-box"><div class="bt-lbl">Винрейт (сделок: ${totalTrades})</div><div class="bt-val">${winRate}% (${wins}W / ${losses}L)</div></div>
+    <div class="bt-box"><div class="bt-lbl">Профит-фактор</div><div class="bt-val">${pf}</div></div>
+    <div class="bt-box"><div class="bt-lbl">Макс. просадка</div><div class="bt-val down">−${maxDD.toFixed(2)}%</div></div>
+  `;
+  drawChart();
+}
+
+function renderPositionCalc() {
+  const out = $('posCalcOut');
+  if (!state.signal || !out) return;
+  const budget = Math.max(0, Number(state.budget) || 0);
+  const cat = state.catalog.find(x => x.secid === state.ticker);
+  const lotSize = cat?.lotSize || 1;
+  const price = state.signal.price;
+  const lotCost = price * lotSize;
+  const maxLots = lotCost > 0 ? Math.floor(budget / lotCost) : 0;
+
+  if (maxLots < 1) {
+    out.innerHTML = `1 лот (${lotSize} шт) = <b style="color:#ff8a80;">${fmtPrice(lotCost)} ₽</b><br>Не хватает ${(lotCost - budget).toFixed(0)} ₽`;
+    return;
+  }
+  const qty = maxLots * lotSize;
+  const spend = qty * price;
+  const profitNet = calcDealNet(price, state.signal.target, qty).net;
+  const riskNet = Math.abs(calcDealNet(price, state.signal.stop, qty).net);
+  out.innerHTML = `<b>${maxLots} лот (${qty} шт)</b> · ${spend.toFixed(0)} ₽<br>Цель: <b class="up">+${profitNet.toFixed(1)} ₽</b> · Стоп: <b class="down">−${riskNet.toFixed(1)} ₽</b>`;
+}
+
+
+// === TradingView Lightweight Charts Engine v10 ===
+let tvChart = null;
+let tvCandleSeries = null;
+let tvVolSeries = null;
+let tvEma9Series = null;
+let tvEma21Series = null;
+let tvEma50Series = null;
+let tvForecastMidSeries = null;
+let tvForecastUpperSeries = null;
+let tvForecastLowerSeries = null;
+let tvPriceLines = [];
+
+let tvRsiChart = null;
+let tvRsiSeries = null;
+let tvTimeSyncing = false;
+let tvLastBar = null;
+
+function parseMoexTime(str) {
+  if (!str) return 0;
+  // Format: "YYYY-MM-DD HH:MM:SS" -> treat as UTC so axis displays exact Moscow time
+  const m = String(str).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2}))?/);
+  if (!m) return 0;
+  return Math.floor(Date.UTC(
+    Number(m[1]), Number(m[2]) - 1, Number(m[3]),
+    Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0)
+  ) / 1000);
+}
+
+function initTvCharts() {
+  if (typeof window.LightweightCharts === 'undefined') return false;
+  if (tvChart) return true;
+
+  const mainEl = $('tvChart');
+  const rsiEl = $('tvRsiChart');
+  if (!mainEl || !rsiEl) return false;
+
+  tvChart = LightweightCharts.createChart(mainEl, {
+    width: mainEl.clientWidth || 340,
+    height: mainEl.clientHeight || 310,
+    layout: {
+      background: { type: 'solid', color: '#0f131d' },
+      textColor: '#848e9c',
+      fontSize: 10
+    },
+    grid: {
+      vertLines: { color: '#1a202e' },
+      horzLines: { color: '#1a202e' }
+    },
+    crosshair: {
+      mode: LightweightCharts.CrosshairMode.Normal
+    },
+    rightPriceScale: {
+      borderColor: '#262c3d',
+      scaleMargins: { top: 0.08, bottom: 0.22 }
+    },
+    timeScale: {
+      borderColor: '#262c3d',
+      timeVisible: true,
+      secondsVisible: false,
+      rightOffset: 4
+    },
+    handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+    handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true }
+  });
+
+  tvCandleSeries = tvChart.addCandlestickSeries({
+    upColor: '#26a69a',
+    downColor: '#ef5350',
+    borderVisible: false,
+    wickUpColor: '#26a69a',
+    wickDownColor: '#ef5350'
+  });
+
+  tvVolSeries = tvChart.addHistogramSeries({
+    priceFormat: { type: 'volume' },
+    priceScaleId: ''
+  });
+  tvVolSeries.priceScale().applyOptions({
+    scaleMargins: { top: 0.82, bottom: 0 }
+  });
+
+  tvEma9Series = tvChart.addLineSeries({ color: '#29b6f6', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  tvEma21Series = tvChart.addLineSeries({ color: '#f0b90b', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  tvEma50Series = tvChart.addLineSeries({ color: 'rgba(168, 85, 247, 0.85)', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+
+  tvForecastUpperSeries = tvChart.addLineSeries({
+    color: 'rgba(240, 185, 11, 0.35)',
+    lineWidth: 1,
+    lineStyle: LightweightCharts.LineStyle.Dotted,
+    priceLineVisible: false,
+    lastValueVisible: false,
+    crosshairMarkerVisible: false
+  });
+  tvForecastLowerSeries = tvChart.addLineSeries({
+    color: 'rgba(240, 185, 11, 0.35)',
+    lineWidth: 1,
+    lineStyle: LightweightCharts.LineStyle.Dotted,
+    priceLineVisible: false,
+    lastValueVisible: false,
+    crosshairMarkerVisible: false
+  });
+  tvForecastMidSeries = tvChart.addLineSeries({
+    color: '#f0b90b',
+    lineWidth: 2,
+    lineStyle: LightweightCharts.LineStyle.Dashed,
+    priceLineVisible: false,
+    lastValueVisible: true,
+    crosshairMarkerVisible: true
+  });
+
+  tvChart.subscribeCrosshairMove(param => {
+    if (!param || !param.seriesData) return;
+    const bar = param.seriesData.get(tvCandleSeries);
+    if (bar && bar.open !== undefined) {
+      const vol = param.seriesData.get(tvVolSeries);
+      updateOhlcOverlay({ o: bar.open, h: bar.high, l: bar.low, c: bar.close, v: vol ? vol.value : '' });
+    } else if (state.candles.length) {
+      updateOhlcOverlay(state.candles[state.candles.length - 1]);
+    }
+  });
+
+  // Separate synced RSI(14) chart
+  tvRsiChart = LightweightCharts.createChart(rsiEl, {
+    width: rsiEl.clientWidth || 340,
+    height: rsiEl.clientHeight || 74,
+    layout: {
+      background: { type: 'solid', color: '#0f131d' },
+      textColor: '#848e9c',
+      fontSize: 9.5
+    },
+    grid: {
+      vertLines: { color: '#1a202e' },
+      horzLines: { color: '#1a202e' }
+    },
+    rightPriceScale: {
+      borderColor: '#262c3d',
+      scaleMargins: { top: 0.1, bottom: 0.1 }
+    },
+    timeScale: { visible: false },
+    handleScroll: false,
+    handleScale: false
+  });
+
+  tvRsiSeries = tvRsiChart.addLineSeries({
+    color: '#a855f7',
+    lineWidth: 1.5,
+    priceLineVisible: false,
+    lastValueVisible: true
+  });
+  tvRsiSeries.createPriceLine({ price: 70, color: 'rgba(239,83,80,0.45)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: false });
+  tvRsiSeries.createPriceLine({ price: 30, color: 'rgba(38,166,154,0.45)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: false });
+
+  // Sync visible logical range from main chart -> RSI pane
+  tvChart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+    if (!range || tvTimeSyncing || !tvRsiChart) return;
+    tvTimeSyncing = true;
+    try { tvRsiChart.timeScale().setVisibleLogicalRange(range); } catch (e) {}
+    tvTimeSyncing = false;
+  });
+
+  return true;
+}
+
+function clearTvPriceLines() {
+  if (!tvCandleSeries) return;
+  tvPriceLines.forEach(pl => {
+    try { tvCandleSeries.removePriceLine(pl); } catch (e) {}
+  });
+  tvPriceLines = [];
+}
+
+function renderTvChart(fitContent = true) {
+  if (!initTvCharts()) {
+    // Graceful fallback to built-in Canvas chart if CDN is offline
+    $('tvChart').style.display = 'none';
+    $('rsiWrap').style.display = 'none';
+    $('chartCanvas').style.display = 'block';
+    drawCanvasFallback();
+    return;
+  }
+
+  $('tvChart').style.display = 'block';
+  $('chartCanvas').style.display = 'none';
+  $('rsiWrap').style.display = state.showRsi ? 'block' : 'none';
+
+  const wrap = $('chartWrap');
+  tvChart.applyOptions({ width: wrap.clientWidth, height: wrap.clientHeight });
+  if (state.showRsi) {
+    const rWrap = $('rsiWrap');
+    tvRsiChart.applyOptions({ width: rWrap.clientWidth, height: rWrap.clientHeight });
+  }
+
+  if (!state.candles.length) {
+    tvCandleSeries.setData([]);
+    tvVolSeries.setData([]);
+    return;
+  }
+
+  // Build strictly ascending, deduplicated series
+  const seen = new Set();
+  const cData = [], vData = [], e9Data = [], e21Data = [], e50Data = [], rData = [];
+  const rsiArr = calcRsiSeries(state.candles.map(c => c.c), 14);
+  const s = state.signal;
+  const idxMap = {};
+
+  state.candles.forEach((c, i) => {
+    let t = parseMoexTime(c.t);
+    if (!t) t = 1700000000 + i * 3600;
+    if (seen.has(t)) return;
+    seen.add(t);
+    idxMap[i] = t;
+
+    cData.push({ time: t, open: c.o, high: c.h, low: c.l, close: c.c });
+    vData.push({
+      time: t,
+      value: c.v,
+      color: c.c >= c.o ? 'rgba(38, 166, 154, 0.38)' : 'rgba(239, 83, 80, 0.38)'
+    });
+    if (s && s.ema9 && s.ema9[i] !== undefined) e9Data.push({ time: t, value: s.ema9[i] });
+    if (s && s.ema21 && s.ema21[i] !== undefined) e21Data.push({ time: t, value: s.ema21[i] });
+    if (s && s.ema50 && s.ema50[i] !== undefined) e50Data.push({ time: t, value: s.ema50[i] });
+    rData.push({ time: t, value: rsiArr[i] });
+  });
+
+  // Sort ascending just in case
+  cData.sort((a, b) => a.time - b.time);
+  vData.sort((a, b) => a.time - b.time);
+  e9Data.sort((a, b) => a.time - b.time);
+  e21Data.sort((a, b) => a.time - b.time);
+  e50Data.sort((a, b) => a.time - b.time);
+  rData.sort((a, b) => a.time - b.time);
+
+  // Apply live quote to the very last candle so chart matches header price
+  if (cData.length && state.liveQuote && state.liveQuote.price > 0) {
+    const lastB = cData[cData.length - 1];
+    lastB.close = state.liveQuote.price;
+    if (state.liveQuote.price > lastB.high) lastB.high = state.liveQuote.price;
+    if (state.liveQuote.price < lastB.low) lastB.low = state.liveQuote.price;
+  }
+  tvLastBar = cData.length ? Object.assign({}, cData[cData.length - 1]) : null;
+
+  tvCandleSeries.setData(cData);
+  tvVolSeries.setData(vData);
+  tvEma9Series.setData(state.showEma ? e9Data : []);
+  tvEma21Series.setData(state.showEma ? e21Data : []);
+  tvEma50Series.setData(state.showEma ? e50Data : []);
+
+  if (state.showRsi) {
+    tvRsiSeries.setData(rData);
+    const curRsi = rData.length ? rData[rData.length - 1].value : 50;
+    $('rsiPaneLbl').textContent = `RSI(14): ${curRsi.toFixed(1)}`;
+  }
+
+  // Price lines: Support, Resistance, Target, Stop (never squash candlesticks!)
+  clearTvPriceLines();
+  if (state.showSr) {
+    const sr = findPivotLevels(state.candles);
+    if (sr.support) {
+      tvPriceLines.push(tvCandleSeries.createPriceLine({
+        price: sr.support, color: '#26a69a', lineWidth: 1,
+        lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true, title: 'Подд.'
+      }));
+    }
+    if (sr.resistance) {
+      tvPriceLines.push(tvCandleSeries.createPriceLine({
+        price: sr.resistance, color: '#ef5350', lineWidth: 1,
+        lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true, title: 'Сопр.'
+      }));
+    }
+  }
+  if (state.showPoints && s && s.optimal) {
+    const op = s.optimal;
+    tvPriceLines.push(tvCandleSeries.createPriceLine({
+      price: op.entryMid, color: '#29b6f6', lineWidth: 1,
+      lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: 'Вход'
+    }));
+    tvPriceLines.push(tvCandleSeries.createPriceLine({
+      price: op.sell1, color: '#26a69a', lineWidth: 1,
+      lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: 'Прод.1'
+    }));
+    tvPriceLines.push(tvCandleSeries.createPriceLine({
+      price: op.sell2, color: '#00e676', lineWidth: 1,
+      lineStyle: LightweightCharts.LineStyle.Dotted, axisLabelVisible: true, title: 'Прод.2'
+    }));
+    tvPriceLines.push(tvCandleSeries.createPriceLine({
+      price: op.stop, color: '#ff5252', lineWidth: 1,
+      lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: 'Стоп'
+    }));
+  } else if (s && s.verdict !== 'HOLD') {
+    tvPriceLines.push(tvCandleSeries.createPriceLine({
+      price: s.target, color: s.verdict === 'BUY' ? '#00e676' : '#ef5350', lineWidth: 1,
+      lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: 'Цель'
+    }));
+    tvPriceLines.push(tvCandleSeries.createPriceLine({
+      price: s.stop, color: s.verdict === 'BUY' ? '#ff5252' : '#f0b90b', lineWidth: 1,
+      lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: 'Стоп'
+    }));
+  }
+
+  // Backtest markers (priority when active) OR Best Entry / Sell markers
+  const tvMarkers = [];
+  const srcMarkers = (state.btMarkers && state.btMarkers.length)
+    ? state.btMarkers
+    : (state.showPoints && s ? findBestTradeMarkers(state.candles, s.ema9, s.ema21, rsiArr) : []);
+
+  if (srcMarkers.length) {
+    srcMarkers.forEach(m => {
+      const t = idxMap[m.idx];
+      if (!t) return;
+      tvMarkers.push({
+        time: t,
+        position: m.type === 'BUY' ? 'belowBar' : 'aboveBar',
+        color: m.type === 'BUY' ? '#00e676' : '#ff5252',
+        shape: m.type === 'BUY' ? 'arrowUp' : 'arrowDown',
+        text: m.label || (m.type === 'BUY' ? 'BUY' : 'SELL')
+      });
+    });
+    tvMarkers.sort((a, b) => a.time - b.time);
+  }
+  tvCandleSeries.setMarkers(tvMarkers);
+
+  // Plot Future Price Trajectory (12 bars ahead)
+  let fcExtraBars = 3;
+  if (state.showForecast && s) {
+    const fc = calcPriceForecast(state.candles, s, state.tf);
+    s.forecast = fc;
+    if (fc) {
+      tvForecastMidSeries.applyOptions({ color: fc.lineColor });
+      const bandColor = fc.direction === 'UP'
+        ? 'rgba(0, 230, 118, 0.32)'
+        : (fc.direction === 'DOWN' ? 'rgba(255, 82, 82, 0.32)' : 'rgba(240, 185, 11, 0.32)');
+      tvForecastUpperSeries.applyOptions({ color: bandColor });
+      tvForecastLowerSeries.applyOptions({ color: bandColor });
+
+      tvForecastMidSeries.setData(fc.midPts);
+      tvForecastUpperSeries.setData(fc.upperPts);
+      tvForecastLowerSeries.setData(fc.lowerPts);
+
+      const fcMarkers = [];
+      if (fc.plannedEntryPt) {
+        fcMarkers.push({
+          time: fc.plannedEntryPt.time,
+          position: 'belowBar',
+          color: '#29b6f6',
+          shape: 'arrowUp',
+          text: 'План вход'
+        });
+      }
+      if (fc.plannedExitPt) {
+        fcMarkers.push({
+          time: fc.plannedExitPt.time,
+          position: 'aboveBar',
+          color: '#00e676',
+          shape: 'circle',
+          text: `Цель ~${fmtPrice(fc.endPrice)}`
+        });
+      }
+      tvForecastMidSeries.setMarkers(fcMarkers);
+      fcExtraBars = 15;
+    }
+  } else {
+    tvForecastMidSeries.setData([]);
+    tvForecastUpperSeries.setData([]);
+    tvForecastLowerSeries.setData([]);
+    tvForecastMidSeries.setMarkers([]);
+  }
+
+  if (fitContent && cData.length) {
+    const from = Math.max(0, cData.length - Math.min(cData.length, state.visibleCount));
+    tvChart.timeScale().setVisibleLogicalRange({ from, to: cData.length + fcExtraBars });
+  }
+
+  if (state.candles.length) updateOhlcOverlay(state.candles[state.candles.length - 1]);
+}
+
+async function refreshLivePrice() {
+  if (!state.candles.length) return;
+  try {
+    const quote = await fetchLiveQuote(state.ticker, state.board);
+    if (!quote || !quote.price) return;
+    state.liveQuote = quote;
+    state.netStatus = 'online';
+    const lastC = state.candles[state.candles.length - 1];
+    lastC.c = quote.price;
+    if (quote.price > lastC.h) lastC.h = quote.price;
+    if (quote.price < lastC.l) lastC.l = quote.price;
+
+    if (state.signal) {
+      state.signal = analyzeCandles(state.candles, `${state.ticker}_${state.tf}`, quote.price, state.htfInfo, state.ticker);
+      renderSignalCard();
+    }
+    if (tvCandleSeries && tvLastBar) {
+      tvLastBar.close = quote.price;
+      if (quote.price > tvLastBar.high) tvLastBar.high = quote.price;
+      if (quote.price < tvLastBar.low) tvLastBar.low = quote.price;
+      tvCandleSeries.update(tvLastBar);
+      updateOhlcOverlay(lastC);
+    }
+  } catch (e) {}
+}
+
+function drawChart(fitContent = false) {
+  renderTvChart(fitContent);
+}
+
+// === Canvas Fallback Chart (used only if offline/CDN unavailable) ===
+function drawCanvasFallback() {
+  const canvas = $('chartCanvas');
+  const wrap = $('chartWrap');
+  const dpr = window.devicePixelRatio || 1;
+  const W = wrap.clientWidth;
+  const H = wrap.clientHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  ctx.fillStyle = '#0f131d';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!state.candles.length) return;
+
+  const visCount = Math.min(state.candles.length, Math.max(20, state.visibleCount));
+  const startIdx = state.candles.length - visCount;
+  const data = state.candles.slice(startIdx);
+  const ema9 = state.signal ? state.signal.ema9.slice(startIdx) : [];
+  const ema21 = state.signal ? state.signal.ema21.slice(startIdx) : [];
+  const ema50 = state.signal && state.signal.ema50 ? state.signal.ema50.slice(startIdx) : [];
+  const rsiSeries = state.showRsi ? calcRsiSeries(state.candles.map(c => c.c), 14).slice(startIdx) : [];
+
+  const rightPad = 58;
+  const topPad = 24;
+  const bottomPad = 20;
+  const rsiHeight = state.showRsi ? 56 : 0;
+  const volHeight = 36;
+  const chartW = W - rightPad;
+  const chartH = H - topPad - bottomPad - volHeight - rsiHeight;
+
+  let minP = Infinity, maxP = -Infinity, maxV = 1;
+  data.forEach(c => {
+    if (c.l < minP) minP = c.l;
+    if (c.h > maxP) maxP = c.h;
+    if (c.v > maxV) maxV = c.v;
+  });
+
+  if (state.signal && state.signal.verdict !== 'HOLD') {
+    minP = Math.min(minP, state.signal.stop * 0.998);
+    maxP = Math.max(maxP, state.signal.target * 1.002);
+  }
+
+  const range = (maxP - minP) || 1;
+  minP -= range * 0.06;
+  maxP += range * 0.06;
+
+  const yOf = p => topPad + ((maxP - p) / (maxP - minP)) * chartH;
+  const stepX = chartW / data.length;
+  const xOf = i => i * stepX + stepX * 0.5;
+
+  // Grid
+  ctx.strokeStyle = '#1c2230';
+  ctx.lineWidth = 1;
+  ctx.font = '10px -apple-system, sans-serif';
+  ctx.fillStyle = '#788296';
+
+  for (let i = 0; i <= 5; i++) {
+    const y = topPad + (chartH / 5) * i;
+    const pVal = maxP - ((maxP - minP) / 5) * i;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(chartW, y);
+    ctx.stroke();
+    ctx.fillText(fmtPrice(pVal), chartW + 5, y + 3);
+  }
+
+  for (let i = 1; i <= 4; i++) {
+    const idx = Math.floor((data.length / 5) * i);
+    const x = xOf(idx);
+    ctx.beginPath();
+    ctx.moveTo(x, topPad);
+    ctx.lineTo(x, H - bottomPad);
+    ctx.stroke();
+    const lbl = (data[idx].t || '').slice(5, 16);
+    ctx.fillText(lbl, x - 24, H - 5);
+  }
+
+  // Volumes
+  const volBaseY = topPad + chartH + volHeight;
+  const barW = Math.max(1.5, stepX * 0.65);
+  data.forEach((c, i) => {
+    const vh = (c.v / maxV) * (volHeight - 4);
+    ctx.fillStyle = c.c >= c.o ? 'rgba(38, 166, 154, 0.32)' : 'rgba(239, 83, 80, 0.32)';
+    ctx.fillRect(xOf(i) - barW / 2, volBaseY - vh, barW, vh);
+  });
+
+  // Fractal Support & Resistance Zones
+  if (state.showSr) {
+    const sr = findPivotLevels(data);
+    const drawSr = (price, color, fillCol, lbl) => {
+      if (!price) return;
+      const y = yOf(price);
+      if (y < topPad || y > topPad + chartH) return;
+      ctx.fillStyle = fillCol;
+      ctx.fillRect(0, y - 3, chartW, 6);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(chartW, y);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.fillText(lbl + ' ' + fmtPrice(price), chartW - 92, y - 4);
+    };
+    drawSr(sr.support, 'rgba(38, 166, 154, 0.85)', 'rgba(38, 166, 154, 0.12)', 'Подд.');
+    drawSr(sr.resistance, 'rgba(239, 83, 80, 0.85)', 'rgba(239, 83, 80, 0.12)', 'Сопр.');
+  }
+
+  // Target & Stop
+  if (state.signal) {
+    const drawHLine = (price, color, text) => {
+      const y = yOf(price);
+      if (y < topPad || y > topPad + chartH) return;
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(chartW, y);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = color;
+      ctx.fillText(text + ' ' + fmtPrice(price), 6, y - 3);
+    };
+    if (state.signal.verdict === 'BUY') {
+      drawHLine(state.signal.target, '#26a69a', 'Цель');
+      drawHLine(state.signal.stop, '#ef5350', 'Стоп');
+    } else if (state.signal.verdict === 'SELL') {
+      drawHLine(state.signal.target, '#ef5350', 'Цель');
+      drawHLine(state.signal.stop, '#f0b90b', 'Стоп');
+    }
+  }
+
+  // Candlesticks
+  const candleW = Math.max(2, Math.min(12, stepX * 0.68));
+  data.forEach((c, i) => {
+    const x = xOf(i);
+    const isUp = c.c >= c.o;
+    const color = isUp ? '#26a69a' : '#ef5350';
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.2;
+
+    ctx.beginPath();
+    ctx.moveTo(x, yOf(c.h));
+    ctx.lineTo(x, yOf(c.l));
+    ctx.stroke();
+
+    const yO = yOf(c.o);
+    const yC = yOf(c.c);
+    ctx.fillRect(x - candleW / 2, Math.min(yO, yC), candleW, Math.max(1.5, Math.abs(yC - yO)));
+  });
+
+  // EMA 9 / 21 / 50
+  if (state.showEma && ema9.length === data.length) {
+    const drawLine = (arr, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      arr.forEach((v, i) => {
+        const x = xOf(i), y = yOf(v);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    };
+    drawLine(ema9, '#29b6f6');
+    drawLine(ema21, '#f0b90b');
+    if (ema50.length === data.length) drawLine(ema50, 'rgba(168, 85, 247, 0.75)');
+  }
+
+  // Backtest BUY/SELL Markers on chart
+  if (state.btMarkers && state.btMarkers.length) {
+    ctx.font = 'bold 11px -apple-system, sans-serif';
+    state.btMarkers.forEach(m => {
+      const localIdx = m.idx - startIdx;
+      if (localIdx < 0 || localIdx >= data.length) return;
+      const x = xOf(localIdx);
+      if (m.type === 'BUY') {
+        const y = Math.min(topPad + chartH - 4, yOf(data[localIdx].l) + 12);
+        ctx.fillStyle = '#00e676';
+        ctx.fillText('▲', x - 5, y);
+      } else {
+        const y = Math.max(topPad + 10, yOf(data[localIdx].h) - 4);
+        ctx.fillStyle = '#ff5252';
+        ctx.fillText('▼', x - 5, y);
+      }
+    });
+  }
+
+  // RSI(14) Sub-pane
+  if (state.showRsi && rsiSeries.length === data.length) {
+    const rTop = volBaseY + 4;
+    const rH = rsiHeight - 6;
+    const yRsi = v => rTop + ((100 - v) / 100) * rH;
+
+    // Separator & 30/70 band
+    ctx.strokeStyle = '#262c3d';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, rTop - 2);
+    ctx.lineTo(W, rTop - 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(168, 85, 247, 0.08)';
+    ctx.fillRect(0, yRsi(70), chartW, yRsi(30) - yRsi(70));
+
+    ctx.save();
+    ctx.setLineDash([2, 3]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.beginPath();
+    ctx.moveTo(0, yRsi(70)); ctx.lineTo(chartW, yRsi(70));
+    ctx.moveTo(0, yRsi(30)); ctx.lineTo(chartW, yRsi(30));
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.strokeStyle = '#a855f7';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    rsiSeries.forEach((v, i) => {
+      const x = xOf(i), y = yRsi(v);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    const curRsi = rsiSeries[rsiSeries.length - 1];
+    ctx.fillStyle = '#a855f7';
+    ctx.font = 'bold 9.5px -apple-system, sans-serif';
+    ctx.fillText('RSI ' + curRsi.toFixed(0), chartW + 5, yRsi(curRsi) + 3);
+  }
+
+  // Live / Last price badge
+  const last = data[data.length - 1];
+  const liveP = state.liveQuote ? state.liveQuote.price : last.c;
+  const lastY = Math.min(topPad + chartH, Math.max(topPad, yOf(liveP)));
+  const badgeColor = liveP >= last.o ? '#26a69a' : '#ef5350';
+  ctx.fillStyle = badgeColor;
+  ctx.fillRect(chartW + 1, lastY - 9, rightPad - 2, 18);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 10px -apple-system, sans-serif';
+  ctx.fillText(fmtPrice(liveP), chartW + 5, lastY + 3.5);
+
+  // Crosshair
+  if (state.crosshairIdx >= 0 && state.crosshairIdx < data.length) {
+    const c = data[state.crosshairIdx];
+    const cx = xOf(state.crosshairIdx);
+    const cy = yOf(c.c);
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, topPad);
+    ctx.lineTo(cx, H - bottomPad);
+    ctx.moveTo(0, cy);
+    ctx.lineTo(chartW, cy);
+    ctx.stroke();
+    ctx.restore();
+    updateOhlcOverlay(c);
+  } else {
+    updateOhlcOverlay(last);
+  }
+}
+
+function updateOhlcOverlay(c) {
+  if (!c) return;
+  $('ohlcOverlay').innerHTML =
+    `O:<b>${fmtPrice(c.o)}</b> H:<b>${fmtPrice(c.h)}</b> L:<b>${fmtPrice(c.l)}</b> C:<b>${fmtPrice(c.c)}</b> Vol:<b>${c.v}</b>`;
+}
+
+
+// === AI News & Forecast Client (Google Apps Script + Gemini) ===
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function fetchAiForecast(ticker, name, tech = {}, force = false) {
+  const baseUrl = (state.cfg.aiUrl || '').trim();
+  if (!baseUrl) throw new Error('Не указан URL ИИ-сервера во вкладке «Алерты»');
+
+  const params = new URLSearchParams({
+    ticker: ticker,
+    name: name || ticker,
+    price: tech.price ? Number(tech.price).toFixed(2) : '',
+    rsi: tech.rsi ? Number(tech.rsi).toFixed(1) : '',
+    adx: tech.adx ? Number(tech.adx).toFixed(1) : '',
+    verdict: tech.verdict || '',
+    imoex: state.imoex ? `${state.imoex.val.toFixed(1)} (${state.imoex.chg >= 0 ? '+' : ''}${state.imoex.chg.toFixed(2)}%)` : '',
+    force: force ? '1' : '0'
+  });
+  const url = baseUrl + (baseUrl.includes('?') ? '&' : '?') + params.toString();
+
+  // JSONP works reliably with Google Apps Script Web App 302 redirects on all browsers
+  try {
+    const data = await fetchMoexJsonp(url, 28000);
+    if (data && data.ok) return data;
+    throw new Error(data?.error || 'Сервер вернул пустой ответ');
+  } catch (e1) {
+    // Fallback to standard fetch
+    const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data && data.ok) return data;
+    throw new Error(data?.error || e1.message || 'Ошибка ИИ-сервера');
+  }
+}
+
+function renderAiResultHtml(data) {
+  const sent = Number(data.sentiment) || 0;
+  const sentCls = sent >= 2 ? 'pos' : (sent <= -2 ? 'neg' : 'neu');
+  const sentSign = sent > 0 ? '+' : '';
+  const v = String(data.verdict || 'НЕЙТРАЛЬНО');
+  const vCls = v.includes('ПОКУП') ? 'pos' : (v.includes('ПРОДА') || v.includes('ОСТОРОЖ') ? 'neg' : 'neu');
+
+  const summaryHtml = (data.summary && data.summary.length)
+    ? `<ul class="ai-list">${data.summary.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>`
+    : '';
+
+  const newsHtml = (data.news && data.news.length)
+    ? `<details style="margin-top:4px;"><summary style="font-size:11px;color:var(--text-muted);cursor:pointer;">Источники новостей (${data.news.length})</summary><div class="ai-news-list">${
+        data.news.map(n => `<div class="ai-news-item"><span class="ai-news-src">[${escapeHtml(n.source)}]</span>${escapeHtml(n.title)}</div>`).join('')
+      }</div></details>`
+    : '';
+
+  const cacheNote = data.cached ? ' · кэш' : '';
+  return `
+    <div class="ai-badges">
+      <span class="ai-sent ${sentCls}">Фон: ${sentSign}${sent}/10</span>
+      <span class="ai-sent ${vCls}">ИИ: ${escapeHtml(v)}</span>
+      <span style="font-size:10.5px;color:var(--text-muted);margin-left:auto;">${escapeHtml(data.updatedAt || '')}${cacheNote}</span>
+    </div>
+    ${summaryHtml}
+    <div class="ai-forecast">${escapeHtml(data.forecast)}</div>
+    ${newsHtml}
+  `;
+}
+
+const AI_CACHE_TTL_MS = 20 * 60 * 1000; // 20 минут
+
+function getValidAiCache(ticker) {
+  const entry = state.aiCache && state.aiCache[ticker];
+  if (!entry) return null;
+  if (entry._savedAt && (Date.now() - entry._savedAt) > AI_CACHE_TTL_MS) {
+    delete state.aiCache[ticker];
+    return null;
+  }
+  return entry;
+}
+
+function saveAiCache(ticker, data) {
+  const copy = Object.assign({}, data, { _savedAt: Date.now() });
+  state.aiCache[ticker] = copy;
+  // Keep only last 12 tickers in localStorage to stay lightweight
+  const keys = Object.keys(state.aiCache);
+  if (keys.length > 12) {
+    keys.sort((a, b) => (state.aiCache[a]._savedAt || 0) - (state.aiCache[b]._savedAt || 0));
+    keys.slice(0, keys.length - 12).forEach(k => delete state.aiCache[k]);
+  }
+  try { safeStorage.set('ss_ai_cache', JSON.stringify(state.aiCache)); } catch (e) {}
+}
+
+function syncAutoAiUI() {
+  const on = Boolean(state.cfg.autoAi);
+  const btn = $('toggleAutoAiBtn');
+  if (btn) {
+    btn.classList.toggle('on', on);
+    btn.textContent = on ? '⚡ Авто-ИИ: ВКЛ' : 'Авто-ИИ: ВЫКЛ';
+  }
+  const cb = $('cfgAutoAi');
+  if (cb) cb.checked = on;
+}
+
+let _autoAiTimer = null;
+function scheduleAutoAi(ticker) {
+  clearTimeout(_autoAiTimer);
+  if (!state.cfg.autoAi) return;
+  if (getValidAiCache(ticker)) return;
+  _autoAiTimer = setTimeout(() => {
+    if (state.cfg.autoAi && state.ticker === ticker && !getValidAiCache(ticker)) {
+      loadAiForCurrentTicker(false);
+    }
+  }, 450);
+}
+
+async function loadAiForCurrentTicker(force = false) {
+  const body = $('aiBody');
+  const btn = $('runAiBtn');
+  const ticker = state.ticker;
+  const item = state.catalog.find(x => x.secid === ticker);
+  const name = item ? item.name : ticker;
+
+  const cached = !force ? getValidAiCache(ticker) : null;
+  if (cached) {
+    body.innerHTML = renderAiResultHtml(cached);
+    if (state.candles.length) {
+      state.signal = analyzeCandles(state.candles, `${ticker}_${state.tf}`, state.liveQuote?.price || null, state.htfInfo, ticker);
+      renderSignalCard();
+    } else {
+      renderOptimalPointsCard();
+    }
+    drawChart(false);
+    return;
+  }
+
+  if (state.aiInFlight[ticker]) return;
+  state.aiInFlight[ticker] = true;
+
+  body.innerHTML = `<div class="hint-text">⏳ Автоматически читаем свежие новости (MOEX, РБК, Интерфакс, Smart-Lab) и строим ИИ-прогноз Gemini по <b>${escapeHtml(ticker)}</b>... (3–7 сек)</div>`;
+  if (btn) btn.disabled = true;
+  renderOptimalPointsCard();
+
+  try {
+    const s = state.signal || {};
+    const data = await fetchAiForecast(ticker, name, {
+      price: s.price,
+      rsi: s.rsi,
+      adx: s.adx,
+      verdict: s.label || s.verdict
+    }, force);
+    saveAiCache(ticker, data);
+    if (state.ticker === ticker) {
+      body.innerHTML = renderAiResultHtml(data);
+      if (state.candles.length) {
+        state.signal = analyzeCandles(state.candles, `${ticker}_${state.tf}`, state.liveQuote?.price || null, state.htfInfo, ticker);
+        renderSignalCard();
+      } else {
+        renderOptimalPointsCard();
+      }
+      drawChart(false);
+    }
+  } catch (err) {
+    if (state.ticker === ticker) {
+      body.innerHTML = `<div class="hint-text" style="color:#ff8a80;">Ошибка ИИ-прогноза: ${escapeHtml(err.message || err)}<br><small style="color:var(--text-muted);">Если сервер Gemini перегружен (503), нажмите «↻ Свежие» через пару секунд.</small></div>`;
+    }
+  } finally {
+    delete state.aiInFlight[ticker];
+    if (btn) btn.disabled = false;
+    if (state.ticker === ticker) renderOptimalPointsCard();
+  }
+}
+
+async function loadAiForDeal(dealId) {
+  const deal = state.deals.find(d => d.id === dealId);
+  if (!deal) return;
+  const cat = state.catalog.find(x => x.secid === deal.ticker);
+  deal.aiLoading = true;
+  deal.aiError = '';
+  renderDeals();
+
+  try {
+    const cur = deal.currentPrice || deal.buyPrice;
+    const data = await fetchAiForecast(deal.ticker, cat ? cat.name : deal.ticker, {
+      price: cur,
+      verdict: deal.sellReason || 'ОТКРЫТАЯ СДЕЛКА'
+    }, false);
+    saveAiCache(deal.ticker, data);
+    deal.aiData = data;
+  } catch (err) {
+    deal.aiError = err.message || String(err);
+  } finally {
+    deal.aiLoading = false;
+    renderDeals();
+  }
+}
+
+// === UI Rendering ===
+function updateHeaderInfo() {
+  const item = state.catalog.find(x => x.secid === state.ticker);
+  $('hdrTicker').textContent = state.ticker;
+  $('hdrName').textContent = item ? item.name : state.board;
+  $('favCurrentBtn').style.color = state.favs.includes(state.ticker) ? 'var(--gold)' : 'var(--text-muted)';
+}
+
+
+function renderOptimalPointsCard() {
+  const s = state.signal;
+  if (!s || !s.optimal || !$('ptsEntryVal')) return;
+  const op = s.optimal;
+  const fc = calcPriceForecast(state.candles, s, state.tf);
+  s.forecast = fc;
+
+  if (fc && $('fcDirBadge')) {
+    const dirEl = $('fcDirBadge');
+    dirEl.textContent = fc.dirLabel;
+    dirEl.className = fc.direction === 'UP' ? 'up' : (fc.direction === 'DOWN' ? 'down' : 'neutral');
+    const aiTag = fc.usedAi ? ` · 🤖 учтён ИИ-фон (${fc.aiSent > 0 ? '+' : ''}${fc.aiSent}/10)` : (state.aiInFlight[state.ticker] ? ' · ⏳ подгружаем ИИ-новости...' : '');
+    $('fcDetails').innerHTML =
+      `Ожидаемая цена: <b style="color:var(--text-main);">${fmtPrice(fc.endPrice)} ₽</b> · Коридор: ${fmtPrice(fc.endLower)} – ${fmtPrice(fc.endUpper)} ₽${aiTag}<br>` +
+      `Безубыток от входа (с комиссией Сбера): <b style="color:var(--gold);">${fmtPrice(op.breakeven)} ₽</b>`;
+  }
+
+  const badge = $('ptsStatusBadge');
+  if (op.inEntryZone) {
+    badge.className = 'pts-status in';
+    badge.textContent = '🟢 СЕЙЧАС В ЗОНЕ ВХОДА';
+  } else if (op.belowZone) {
+    badge.className = 'pts-status warn';
+    badge.textContent = '⚠️ Ниже поддержки';
+  } else {
+    badge.className = 'pts-status wait';
+    badge.textContent = `⏳ Ждать откат ${op.distToEntryPct.toFixed(1)}%`;
+  }
+
+  // Calculate net profit in RUB for user's budget (or 1 lot if budget < 1 lot)
+  const cat = state.catalog.find(x => x.secid === state.ticker);
+  const lotSize = cat?.lotSize || 1;
+  const maxLots = Math.max(1, Math.floor((state.budget || 500) / (op.entryMid * lotSize)));
+  const qtyForCalc = maxLots * lotSize;
+  const net1Rub = calcDealNet(op.entryMid, op.sell1, qtyForCalc).net;
+  const net2Rub = calcDealNet(op.entryMid, op.sell2, qtyForCalc).net;
+  const stopRub = calcDealNet(op.entryMid, op.stop, qtyForCalc).net;
+
+  $('ptsEntryVal').textContent = `${fmtPrice(op.entryLow)} – ${fmtPrice(op.entryHigh)} ₽`;
+  $('ptsEntrySub').textContent = op.inEntryZone
+    ? `Текущая ${fmtPrice(s.price)} ₽ — выгодная точка`
+    : (op.belowZone ? 'Ждём возврата выше поддержки' : `Ориентир входа: ~${fmtPrice(op.entryMid)} ₽`);
+
+  $('ptsSell1Val').textContent = `${fmtPrice(op.sell1)} ₽`;
+  $('ptsSell1Sub').textContent = `+${op.tp1NetPct.toFixed(2)}% (+${net1Rub.toFixed(1)} ₽ чист.) · R:R 1:${op.rr1.toFixed(1)}`;
+
+  $('ptsSell2Val').textContent = `${fmtPrice(op.sell2)} ₽`;
+  $('ptsSell2Sub').textContent = `+${op.tp2NetPct.toFixed(2)}% (+${net2Rub.toFixed(1)} ₽ чист.) · R:R 1:${op.rr2.toFixed(1)}`;
+
+  $('ptsStopVal').textContent = `${fmtPrice(op.stop)} ₽`;
+  $('ptsStopSub').textContent = `Риск ${op.stopPct.toFixed(1)}% (${stopRub.toFixed(1)} ₽ за ${qtyForCalc} шт)`;
+
+  $('ptsHint').textContent = op.inEntryZone
+    ? 'Цена в зоне покупки. Обе цели продажи строго выше безубытка (с учётом комиссий и НДФЛ).'
+    : 'Чтобы выйти в плюс без переплаты на пике, ждите отката к синей линии «Вход» на графике.';
+}
+
+function renderSignalCard() {
+  const s = state.signal;
+  if (!s) return;
+  const card = $('signalCard');
+  card.className = 'signal-card ' + s.cls;
+
+  const badge = $('verdictBadge');
+  badge.className = 'verdict-badge ' + s.cls;
+  badge.textContent = s.label;
+
+  $('confVal').textContent = s.confidence + '%';
+  $('lockTag').textContent = `🔒 Зафиксировано по закрытой свече (${s.closedTime || 'MOEX'}) — не прыгает при обновлении`;
+  $('signalReason').textContent = s.reason;
+  $('lvlEntry').textContent = fmtPrice(s.price) + ' ₽';
+  $('lvlTarget').textContent = fmtPrice(s.target) + ' ₽';
+  $('lvlStop').textContent = fmtPrice(s.stop) + ' ₽';
+
+  $('filtersGrid').innerHTML = (s.filters || []).map(f => {
+    const ico = f.status === 'ok' ? '✓' : (f.status === 'bad' ? '✕' : '•');
+    return `<span class="flt-chip ${f.status}">${ico} ${f.name}</span>`;
+  }).join('');
+
+  $('indRow').innerHTML = `
+    <span class="ind-chip">RSI(14, TV): <b>${s.rsi.toFixed(1)}</b></span>
+    <span class="ind-chip">ADX(14): <b>${(s.adx || 0).toFixed(1)}</b></span>
+    <span class="ind-chip">MACD: <b>${s.macdHist >= 0 ? '+' : ''}${s.macdHist.toFixed(2)}</b></span>
+    <span class="ind-chip">Объём: <b>${s.volRatio.toFixed(1)}x</b></span>
+  `;
+
+  renderOptimalPointsCard();
+  renderPositionCalc();
+  $('hdrPrice').textContent = fmtPrice(s.price) + ' ₽';
+  const chgPct = state.liveQuote ? state.liveQuote.chg : (((s.price - (state.candles[0]?.c || s.price)) / (state.candles[0]?.c || s.price)) * 100);
+  const timeStr = state.liveQuote?.time ? ` · ${state.liveQuote.time.slice(0,5)}` : '';
+  const dotCls = state.netStatus === 'online' ? '' : (state.netStatus === 'cached' ? 'cached' : 'offline');
+  $('hdrChange').innerHTML = `<span class="status-dot ${dotCls}"></span><span class="${chgPct >= 0 ? 'up' : 'down'}">${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%</span>${timeStr}`;
+}
+
+async function loadActiveTicker() {
+  state.btMarkers = [];
+  if ($('backtestCard')) $('backtestCard').style.display = 'none';
+  if ($('aiBody')) {
+    const cachedAi = getValidAiCache(state.ticker);
+    if (cachedAi) {
+      $('aiBody').innerHTML = renderAiResultHtml(cachedAi);
+    } else if (state.cfg.autoAi) {
+      $('aiBody').innerHTML = `⏳ Подготавливаем автозагрузку новостей Gemini по <b>${escapeHtml(state.ticker)}</b>...`;
+    } else {
+      $('aiBody').innerHTML = `Авто-ИИ выключен. Нажмите <b>«🤖 ИИ-новости»</b> выше или включите <b>«Авто-ИИ»</b>, чтобы прогнозная линия на графике сразу учитывала новости по <b>${escapeHtml(state.ticker)}</b>.`;
+    }
+  }
+  updateHeaderInfo();
+  const cacheKey = `ss_candles_${state.ticker}_${state.tf}`;
+  const latchKey = `${state.ticker}_${state.tf}`;
+  $('chartLoading').textContent = 'Загрузка реальных свечей MOEX...';
+  $('chartLoading').classList.add('show');
+
+  try {
+    const htfCfg = getHigherTf(state.tf);
+    const [candles, quote, htfCandles] = await Promise.all([
+      fetchCandles(state.ticker, state.board, state.tf),
+      fetchLiveQuote(state.ticker, state.board).catch(() => null),
+      htfCfg ? fetchCandles(state.ticker, state.board, htfCfg.interval).catch(() => null) : Promise.resolve(null)
+    ]);
+
+    state.candles = candles;
+    state.liveQuote = quote;
+    state.htfInfo = (htfCfg && htfCandles) ? { tfLabel: htfCfg.label, label: htfCfg.label, trend: evalTrendDirection(htfCandles) } : null;
+    state.netStatus = 'online';
+    setErrBanner('');
+
+    // Save real MOEX candles to cache
+    try {
+      safeStorage.set(cacheKey, JSON.stringify({ candles, quote, htfInfo: state.htfInfo, savedAt: Date.now() }));
+    } catch (e) {}
+
+    state.signal = analyzeCandles(state.candles, latchKey, quote?.price || null, state.htfInfo);
+    $('chartLoading').classList.remove('show');
+    renderSignalCard();
+    drawChart(true);
+    scheduleAutoAi(state.ticker);
+  } catch (e) {
+    // NEVER generate fake random candles! Use last real cached candles if available, else show honest error.
+    const cachedRaw = safeStorage.get(cacheKey);
+    if (cachedRaw) {
+      const cached = JSON.parse(cachedRaw);
+      state.candles = cached.candles || [];
+      state.liveQuote = cached.quote || null;
+      state.netStatus = 'cached';
+      setErrBanner('Нет ответа от сервера MOEX — показаны последние сохранённые реальные свечи (график не перерисован).');
+      state.htfInfo = cached.htfInfo || null;
+      state.signal = analyzeCandles(state.candles, latchKey, state.liveQuote?.price || null, state.htfInfo);
+      $('chartLoading').classList.remove('show');
+      renderSignalCard();
+      drawChart();
+    } else {
+      state.netStatus = 'offline';
+      state.candles = [];
+      state.signal = null;
+      const errDetail = e && e.message ? e.message : 'нет ответа';
+      const isContent = location.protocol === 'content:';
+      const tip = isContent
+        ? 'Файл открыт через встроенный просмотрщик Android (content://), который блокирует интернет. Откройте файл через Яндекс Браузер или Chrome.'
+        : 'Откройте файл через Яндекс Браузер или Chrome (не через «Просмотрщик HTML»).';
+      $('chartLoading').innerHTML = `Нет связи с MOEX.<br><small style="color:#ff8a80;">${errDetail}</small><br><small style="opacity:0.85">${tip}</small>`;
+      setErrBanner('Ошибка загрузки MOEX: ' + errDetail);
+      $('verdictBadge').className = 'verdict-badge hold';
+      $('verdictBadge').textContent = 'НЕТ ДАННЫХ';
+      $('signalReason').textContent = 'Сигнал скрыт, пока нет реальных данных с биржи MOEX.';
+      drawChart();
+    }
+  }
+}
+
+function renderCatalog() {
+  const q = state.search.trim().toLowerCase();
+  let list = state.catalog;
+  $('cntAll').textContent = list.length;
+
+  if (state.filter === 'FAV') list = list.filter(x => state.favs.includes(x.secid));
+  else if (state.filter === 'BUDGET') list = list.filter(x => (x.price * (x.lotSize || 1)) <= Math.max(500, state.budget || 500));
+  else if (state.filter !== 'ALL') list = list.filter(x => x.board === state.filter);
+
+  if (q) {
+    list = list.filter(x =>
+      x.secid.toLowerCase().includes(q) ||
+      x.name.toLowerCase().includes(q)
+    );
+  }
+
+  const sliced = list.slice(0, 150);
+  const container = $('stockList');
+  if (!sliced.length) {
+    container.innerHTML = `<div class="section"><div class="hint-text">${state.catalog.length ? 'Ничего не найдено.' : 'Загружаем каталог акций MOEX...'}</div></div>`;
+    return;
+  }
+
+  container.innerHTML = sliced.map(item => {
+    const isFav = state.favs.includes(item.secid);
+    const chgCls = item.chg >= 0 ? 'up' : 'down';
+    return `
+      <div class="stock-row" data-secid="${item.secid}" data-board="${item.board}">
+        <div class="stock-left">
+          <button class="star-btn ${isFav ? 'fav' : ''}" data-star="${item.secid}">★</button>
+          <div class="stock-meta">
+            <div class="stock-sym">${item.secid} <span class="board-tag">${item.board === 'TQTF' ? 'Фонд' : 'Акция'}</span></div>
+            <div class="stock-title">${item.name} · Лот ${item.lotSize || 1} шт (${fmtPrice(item.price * (item.lotSize || 1))} ₽)</div>
+          </div>
+        </div>
+        <div class="stock-right">
+          <div style="font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;">${fmtPrice(item.price)} ₽</div>
+          <div class="${chgCls}" style="font-size:11.5px;font-weight:600;">${item.chg >= 0 ? '+' : ''}${item.chg.toFixed(2)}%</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// === Market Scanner (real MOEX data only, multi-timeframe + explicit Buy/Sell rules) ===
+let lastScannerResults = [];
+
+function renderScannerList() {
+  const box = $('scannerResults');
+  if (!lastScannerResults.length) {
+    box.innerHTML = `<div class="card hint-text" style="color:#ff8a80;">Не удалось получить данные с MOEX. Проверьте интернет и нажмите «Сканировать».</div>`;
+    return;
+  }
+
+  let filtered = lastScannerResults.slice();
+  if (state.scanDir === 'BUY') {
+    filtered = filtered.filter(r => r.sig.verdict === 'BUY');
+  } else if (state.scanDir === 'SELL') {
+    filtered = filtered.filter(r => r.sig.verdict === 'SELL' || r.sig.rsi >= 64);
+  }
+
+  if (!filtered.length) {
+    box.innerHTML = `<div class="card hint-text">По выбранному фильтру сейчас нет активных сигналов — переключите горизонт (например, <b>Все</b>, <b>1ч</b> или <b>1Д</b>) или нажмите <b>«Все»</b>.</div>`;
+    return;
+  }
+
+  box.innerHTML = filtered.map(r => {
+    const op = r.sig.optimal;
+    const tfBadge = `<span class="board-tag">${escapeHtml(getTfLabel(r.tf))}</span>`;
+    const entryTag = op?.inEntryZone ? '<span class="entry-pill">🎯 У входа</span>' : '';
+    const entryPrice = op ? op.entryMid : r.sig.price;
+    const sellPrice = op ? op.sell1 : r.sig.target;
+    const stopPrice = op ? op.stop : r.sig.stop;
+
+    let actionHeadline = '';
+    let actionDetail = '';
+    if (r.sig.verdict === 'BUY') {
+      actionHeadline = `🟢 КУПИТЬ: лимитка у ${fmtPrice(entryPrice)} ₽ (сейчас ${fmtPrice(r.sig.price)} ₽)`;
+      actionDetail = `Продавать на цели <b>${fmtPrice(sellPrice)} ₽</b> (при откате/развороте тренда — по рынку). Защитный стоп: <b>${fmtPrice(stopPrice)} ₽</b>.`;
+    } else if (r.sig.verdict === 'SELL') {
+      actionHeadline = `🔴 ПРОДАВАТЬ: выход/фиксация около ${fmtPrice(r.sig.price)} ₽`;
+      actionDetail = `Продавайте позицию сейчас по стакану или у сопротивления <b>${fmtPrice(sellPrice)} ₽</b>; новый вход только ниже <b>${fmtPrice(entryPrice)} ₽</b>.`;
+    } else {
+      actionHeadline = `🟡 ЖДАТЬ: вход у ${fmtPrice(entryPrice)} ₽ · продажа у ${fmtPrice(sellPrice)} ₽`;
+      actionDetail = r.sig.blockedReason || `Не входите на хаях — ждите отката к ${fmtPrice(entryPrice)} ₽ или фиксации у ${fmtPrice(sellPrice)} ₽.`;
+    }
+
+    return `
+    <div class="card" style="cursor:pointer;" data-open-secid="${r.secid}" data-open-board="${r.board}" data-open-tf="${r.tf}">
+      <div class="signal-top" style="margin-bottom:5px;">
+        <div>
+          <span style="font-weight:800;font-size:14px;">${r.secid}</span>
+          <span style="font-size:12px;color:var(--text-muted);margin-left:5px;">${r.name}</span> ${tfBadge} ${entryTag}
+        </div>
+        <span class="verdict-badge ${r.sig.cls}" style="font-size:11.5px;padding:3px 8px;">${r.sig.label} (${r.sig.confidence}%)</span>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--text-main);margin-bottom:4px;">${actionHeadline}</div>
+      <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;line-height:1.35;">${actionDetail}</div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);background:var(--bg-panel);padding:5px 8px;border-radius:6px;border:1px solid var(--border);">
+        <span>RSI: <b>${r.sig.rsi.toFixed(0)}</b> · ADX: <b>${(r.sig.adx || 0).toFixed(0)}</b></span>
+        <span>Вход: <b style="color:#29b6f6;">${fmtPrice(entryPrice)} ₽</b> · Цель: <b class="up">${fmtPrice(sellPrice)} ₽</b></span>
+      </div>
+    </div>
+  `;
+  }).join('');
+}
+
+async function runScanner() {
+  const box = $('scannerResults');
+  const isAllTf = state.scanTf === 'ALL';
+  const tfsToScan = isAllTf ? [10, 60, 240, 24] : [Number(state.scanTf)];
+  const tickersToScan = isAllTf ? TOP_SCAN_TICKERS.slice(0, 8) : TOP_SCAN_TICKERS;
+
+  box.innerHTML = `<div class="card hint-text">Загружаем реальные свечи MOEX (${tickersToScan.length} бумаг × ${tfsToScan.map(getTfLabel).join(', ')})...</div>`;
+  const results = [];
+
+  const tasks = [];
+  tickersToScan.forEach(secid => {
+    const item = state.catalog.find(x => x.secid === secid) || { secid, name: secid, board: secid === 'SBMX' ? 'TQTF' : 'TQBR' };
+    tfsToScan.forEach(tfVal => {
+      tasks.push((async () => {
+        try {
+          const candles = await fetchCandles(secid, item.board, tfVal);
+          const sig = analyzeCandles(candles, `${secid}_${tfVal}`, item.price || null, null, secid);
+          results.push({ secid, name: item.name, board: item.board, tf: tfVal, sig });
+        } catch (e) {
+          // Skip offline ticker/tf instead of faking data
+        }
+      })());
+    });
+  });
+
+  await Promise.all(tasks);
+
+  results.sort((a, b) => {
+    const aAct = (a.sig.verdict === 'BUY' || a.sig.verdict === 'SELL') ? 1 : 0;
+    const bAct = (b.sig.verdict === 'BUY' || b.sig.verdict === 'SELL') ? 1 : 0;
+    const aIn = a.sig.optimal?.inEntryZone ? 1 : 0;
+    const bIn = b.sig.optimal?.inEntryZone ? 1 : 0;
+    return (bAct - aAct) || (bIn - aIn) || (Math.abs(b.sig.score) - Math.abs(a.sig.score));
+  });
+
+  lastScannerResults = results;
+  renderScannerList();
+}
+
+// === Deals & Sell Alerts ===
+function saveDeals() {
+  const clean = state.deals.map(({ aiLoading, aiError, aiData, ...rest }) => rest);
+  safeStorage.set('ss_deals', JSON.stringify(clean));
+}
+
+async function checkDeals(notify = true) {
+  if (!state.deals.length) {
+    renderDeals();
+    return;
+  }
+
+  const minProfitPct = Math.max(0.1, Number(state.cfg.minProfitPct ?? 0.8));
+  const trailDropPct = Math.max(0.05, Number(state.cfg.trailDropPct ?? 0.35));
+
+  let alertCount = 0;
+  for (const d of state.deals) {
+    const cat = state.catalog.find(x => x.secid === d.ticker);
+    const board = d.board || (cat ? cat.board : 'TQBR');
+    try {
+      const quote = await fetchLiveQuote(d.ticker, board);
+      if (quote && quote.price > 0) {
+        d.currentPrice = quote.price;
+        d.lastTime = quote.time || '';
+      }
+    } catch (e) {
+      if (cat && cat.price) d.currentPrice = cat.price;
+    }
+
+    const cur = d.currentPrice || d.buyPrice;
+    // Track highest price reached since purchase (for timeframe-free trailing profit lock)
+    if (!d.peakPrice || cur > d.peakPrice) d.peakPrice = cur;
+
+    const calc = calcDealNet(d.buyPrice, cur, d.qty);
+    const peakCalc = calcDealNet(d.buyPrice, d.peakPrice, d.qty);
+    const dropFromPeakPct = d.peakPrice > 0 ? ((d.peakPrice - cur) / d.peakPrice) * 100 : 0;
+
+    let sellReason = '';
+    let alertType = ''; // 'profit' | 'stop'
+    let alertCode = '';
+
+    if (cur >= d.target) {
+      sellReason = `🎯 ЦЕЛЬ ДОСТИГНУТА — ПРОДАВАЙТЕ (+${calc.net.toFixed(2)} ₽ чистыми)`;
+      alertType = 'profit';
+      alertCode = 'TARGET';
+    } else if (peakCalc.netPct >= minProfitPct && dropFromPeakPct >= trailDropPct && calc.net > 0) {
+      sellReason = `💰 ПИК ПРОЙДЕН (${fmtPrice(d.peakPrice)} ₽) — ФИКСИРУЙТЕ +${calc.net.toFixed(2)} ₽ ЧИСТЫМИ!`;
+      alertType = 'profit';
+      alertCode = 'TRAIL';
+    } else if (calc.netPct >= minProfitPct && calc.net > 0) {
+      sellReason = `✅ ВЫГОДНО ПРОДАТЬ СЕЙЧАС — ЧИСТЫЙ ПЛЮС +${calc.net.toFixed(2)} ₽ (+${calc.netPct.toFixed(2)}%)`;
+      alertType = 'profit';
+      alertCode = 'PROFIT';
+    } else if (cur <= d.stop) {
+      sellReason = `🛑 ДОСТИГНУТ СТОП-ЛОСС (${fmtPrice(cur)} ₽) — ОГРАНИЧЬТЕ УБЫТОК!`;
+      alertType = 'stop';
+      alertCode = 'STOP';
+    }
+
+    d.sellReason = sellReason;
+    d.alertType = alertType;
+
+    if (sellReason) {
+      alertCount++;
+      const alertKey = d.id + '_' + alertCode;
+      if (notify && !state.alertedDeals[alertKey]) {
+        state.alertedDeals[alertKey] = true;
+        playBeep(alertType === 'stop');
+        const shortMsg = `${d.ticker}: ${sellReason}`;
+        showToast(shortMsg);
+        sendSystemNotification(
+          alertType === 'profit' ? 'СберСигнал — ВЫГОДНО ПРОДАТЬ' : 'СберСигнал — СТОП-ЛОСС',
+          shortMsg
+        );
+        const tgMsg =
+          `<b>СберСигнал Pro v14</b>\n${sellReason}\n\n` +
+          `Акция: <b>${d.ticker}</b> (${d.qty} шт.)\n` +
+          `Вход: ${fmtPrice(d.buyPrice)} ₽ → MOEX: <b>${fmtPrice(cur)} ₽</b>\n` +
+          `Пик с покупки: ${fmtPrice(d.peakPrice)} ₽\n` +
+          `Чистыми (после комиссий): <b>${calc.net >= 0 ? '+' : ''}${calc.net.toFixed(2)} ₽ (${calc.netPct >= 0 ? '+' : ''}${calc.netPct.toFixed(2)}%)</b>`;
+        sendTelegram(tgMsg);
+      }
+    }
+  }
+
+  const badge = $('dealsBadge');
+  badge.textContent = alertCount;
+  badge.classList.toggle('show', alertCount > 0);
+  saveDeals();
+  renderDeals();
+}
+
+function calcDealNet(buyPrice, curPrice, qty) {
+  const feeRate = Number(state.cfg.feeRate ?? 0.0006);
+  const buyVol = buyPrice * qty;
+  const sellVol = curPrice * qty;
+  const gross = sellVol - buyVol;
+  const fee = (buyVol + sellVol) * feeRate;
+  const beforeTax = gross - fee;
+  const tax = (state.cfg.useTax && beforeTax > 0) ? beforeTax * 0.13 : 0;
+  const net = beforeTax - tax;
+  const netPct = buyVol > 0 ? (net / buyVol) * 100 : 0;
+  return { gross, fee, tax, net, netPct };
+}
+
+function syncTariffUI() {
+  const rate = Number(state.cfg.feeRate ?? 0.0006);
+  $('tariffSelfBtn').classList.toggle('active', rate < 0.001);
+  $('tariffInvBtn').classList.toggle('active', rate >= 0.001);
+  $('feeBadge').textContent = (rate * 100).toFixed(2) + '% × 2';
+  $('cfgUseTax').checked = Boolean(state.cfg.useTax);
+  if ($('cfgMinProfit') && document.activeElement !== $('cfgMinProfit')) $('cfgMinProfit').value = state.cfg.minProfitPct ?? 0.8;
+  if ($('cfgTrailDrop') && document.activeElement !== $('cfgTrailDrop')) $('cfgTrailDrop').value = state.cfg.trailDropPct ?? 0.35;
+}
+
+function renderDeals() {
+  syncTariffUI();
+  const list = $('dealsList');
+  const sumBox = $('portfolioSummary');
+  if (!state.deals.length) {
+    sumBox.style.display = 'none';
+    list.innerHTML = `<div class="card hint-text">Пока нет открытых сделок. Нажмите «+ Я купил эту акцию» на графике — приложение будет отслеживать реальную цену MOEX, учитывать комиссию Сбера и предупредит, когда пора продавать.</div>`;
+    return;
+  }
+
+  let totalNet = 0;
+  let totalFees = 0;
+  let totalTax = 0;
+  list.innerHTML = state.deals.map(d => {
+    const cur = d.currentPrice || d.buyPrice;
+    const calc = calcDealNet(d.buyPrice, cur, d.qty);
+    totalNet += calc.net;
+    totalFees += calc.fee;
+    totalTax += calc.tax;
+    const cls = calc.net >= 0 ? 'up' : 'down';
+    const isProfitAlert = d.sellReason && (d.alertType === 'profit' || cur >= d.target);
+    const cardCls = d.sellReason ? (isProfitAlert ? 'alert-profit' : 'alert-sell') : '';
+    const taxStr = calc.tax > 0 ? ` · НДФЛ: −${calc.tax.toFixed(2)} ₽` : '';
+
+    return `
+      <div class="deal-card ${cardCls}">
+        ${d.sellReason ? `<div class="alert-banner ${isProfitAlert ? 'profit' : ''}">🔔 ${d.sellReason}</div>` : ''}
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <b style="font-size:15px;">${d.ticker}</b>
+            <span style="font-size:12px;color:var(--text-muted);margin-left:6px;">${d.qty} шт × ${fmtPrice(d.buyPrice)} ₽</span>
+          </div>
+          <div style="text-align:right;">
+            <div class="${cls}" style="font-size:14px;font-weight:800;">${calc.net >= 0 ? '+' : ''}${calc.net.toFixed(2)} ₽ (${calc.netPct >= 0 ? '+' : ''}${calc.netPct.toFixed(2)}%)</div>
+            <div style="font-size:11.5px;color:var(--text-muted);">MOEX: ${fmtPrice(cur)} ₽ · Пик: ${fmtPrice(d.peakPrice || cur)} ₽</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);background:var(--bg-panel);padding:5px 8px;border-radius:6px;border:1px solid var(--border);">
+          Грязными: <b>${calc.gross >= 0 ? '+' : ''}${calc.gross.toFixed(2)} ₽</b> · Комиссия: <b>−${calc.fee.toFixed(2)} ₽</b>${taxStr}
+        </div>
+        ${d.aiLoading ? `<div class="deal-ai-box">⏳ ИИ анализирует новости по <b>${escapeHtml(d.ticker)}</b>...</div>` : ''}
+        ${d.aiError ? `<div class="deal-ai-box" style="color:#ff8a80;border-color:rgba(239,83,80,0.4);">Ошибка ИИ: ${escapeHtml(d.aiError)}</div>` : ''}
+        ${d.aiData ? `<div class="deal-ai-box"><b>🤖 ИИ (${d.aiData.sentiment > 0 ? '+' : ''}${d.aiData.sentiment}/10 · ${escapeHtml(d.aiData.verdict)}):</b> ${escapeHtml(d.aiData.forecast)}</div>` : ''}
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);align-items:center;gap:6px;">
+          <span>Цель: <b class="up">${fmtPrice(d.target)} ₽</b></span>
+          <span>Стоп: <b class="down">${fmtPrice(d.stop)} ₽</b></span>
+          <div style="display:flex;gap:5px;">
+            <button class="mini-btn" data-ai-deal="${d.id}" style="color:#70a1ff;border-color:rgba(41,98,255,0.45);">🤖 ИИ</button>
+            <button class="mini-btn" data-del-deal="${d.id}" style="color:var(--red);">Закрыть</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  sumBox.style.display = 'block';
+  const tp = $('totalPnl');
+  tp.textContent = `${totalNet >= 0 ? '+' : ''}${totalNet.toFixed(2)} ₽`;
+  tp.className = totalNet >= 0 ? 'up' : 'down';
+  $('portfolioMeta').textContent = `Комиссии за вход+выход: −${totalFees.toFixed(2)} ₽` + (totalTax > 0 ? ` · НДФЛ 13%: −${totalTax.toFixed(2)} ₽` : '');
+}
+
+// === Navigation & Events ===
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  $('view-' + name).classList.add('active');
+  document.querySelector(`.nav-btn[data-view="${name}"]`).classList.add('active');
+  if (name === 'chart') setTimeout(drawChart, 30);
+  if (name === 'scanner' && !$('scannerResults').children.length) runScanner();
+  if (name === 'deals') renderDeals();
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchView(btn.dataset.view));
+});
+
+$('openCatalogBtn').addEventListener('click', () => switchView('stocks'));
+$('refreshBtn').addEventListener('click', () => { loadImoex(); loadActiveTicker(); checkDeals(true); showToast('Обновляем реальные данные MOEX...'); });
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => showToast('Добавьте страницу на главный экран через меню браузера'));
+  } else {
+    document.exitFullscreen?.();
+  }
+}
+$('fsBtn').addEventListener('click', toggleFullscreen);
+$('fsBtnBig').addEventListener('click', toggleFullscreen);
+
+// Sync initial active TF button
+$('tfGroup').querySelectorAll('.pill').forEach(p => {
+  p.classList.toggle('active', Number(p.dataset.tf) === state.tf);
+});
+
+$('tfGroup').addEventListener('click', e => {
+  const btn = e.target.closest('.pill');
+  if (!btn) return;
+  $('tfGroup').querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  state.tf = Number(btn.dataset.tf);
+  safeStorage.set('ss_tf', String(state.tf));
+  loadActiveTicker();
+});
+
+$('toggleForecastBtn').addEventListener('click', () => {
+  state.showForecast = !state.showForecast;
+  $('toggleForecastBtn').classList.toggle('on', state.showForecast);
+  drawChart(true);
+});
+
+$('togglePointsBtn').addEventListener('click', () => {
+  state.showPoints = !state.showPoints;
+  $('togglePointsBtn').classList.toggle('on', state.showPoints);
+  drawChart();
+});
+
+$('applyPtsBtn').addEventListener('click', () => {
+  $('dealTicker').value = state.ticker;
+  const cat = state.catalog.find(x => x.secid === state.ticker);
+  const lotSize = cat?.lotSize || 1;
+  if (state.signal && state.signal.optimal) {
+    const op = state.signal.optimal;
+    const buyP = op.inEntryZone ? state.signal.price : op.entryMid;
+    const maxLots = Math.max(1, Math.floor((state.budget || 500) / (buyP * lotSize)));
+    $('dealQty').value = maxLots * lotSize;
+    $('dealPrice').value = buyP.toFixed(2);
+    $('dealTarget').value = op.sell1.toFixed(2);
+    $('dealStop').value = op.stop.toFixed(2);
+  }
+  switchView('deals');
+  showToast('Подставлены лучшие уровни входа, продажи и стопа');
+});
+
+$('toggleSrBtn').addEventListener('click', () => {
+  state.showSr = !state.showSr;
+  $('toggleSrBtn').classList.toggle('on', state.showSr);
+  drawChart();
+});
+
+$('toggleRsiBtn').addEventListener('click', () => {
+  state.showRsi = !state.showRsi;
+  $('toggleRsiBtn').classList.toggle('on', state.showRsi);
+  drawChart();
+});
+
+$('budgetInput').value = state.budget;
+$('budgetInput').addEventListener('input', e => {
+  state.budget = Math.max(0, Number(e.target.value) || 0);
+  safeStorage.set('ss_budget', String(state.budget));
+  renderOptimalPointsCard();
+  renderPositionCalc();
+  renderCatalog();
+});
+
+$('runBacktestBtn').addEventListener('click', runBacktest);
+$('closeBtBtn').addEventListener('click', () => {
+  $('backtestCard').style.display = 'none';
+  state.btMarkers = [];
+  drawChart();
+});
+
+$('toggleEmaBtn').addEventListener('click', () => {
+  state.showEma = !state.showEma;
+  $('toggleEmaBtn').classList.toggle('on', state.showEma);
+  drawChart();
+});
+
+$('zoomInBtn').addEventListener('click', () => {
+  state.visibleCount = Math.max(20, state.visibleCount - 15);
+  if (tvChart) {
+    const r = tvChart.timeScale().getVisibleLogicalRange();
+    if (r) {
+      const span = Math.max(15, (r.to - r.from) * 0.75);
+      tvChart.timeScale().setVisibleLogicalRange({ from: r.to - span, to: r.to });
+      return;
+    }
+  }
+  drawChart(true);
+});
+$('zoomOutBtn').addEventListener('click', () => {
+  state.visibleCount = Math.min(140, state.visibleCount + 15);
+  if (tvChart) {
+    const r = tvChart.timeScale().getVisibleLogicalRange();
+    if (r) {
+      const span = Math.min(145, (r.to - r.from) * 1.3);
+      tvChart.timeScale().setVisibleLogicalRange({ from: r.to - span, to: r.to });
+      return;
+    }
+  }
+  drawChart(true);
+});
+
+// Touch / mouse crosshair
+const chartWrap = $('chartWrap');
+function handlePointer(clientX) {
+  if (tvChart) return;
+  const rect = chartWrap.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const chartW = rect.width - 58;
+  if (x < 0 || x > chartW || !state.candles.length) {
+    state.crosshairIdx = -1;
+  } else {
+    const visCount = Math.min(state.candles.length, Math.max(20, state.visibleCount));
+    state.crosshairIdx = Math.min(visCount - 1, Math.max(0, Math.floor((x / chartW) * visCount)));
+  }
+  drawChart();
+}
+chartWrap.addEventListener('mousemove', e => handlePointer(e.clientX));
+chartWrap.addEventListener('mouseleave', () => { state.crosshairIdx = -1; drawChart(); });
+chartWrap.addEventListener('touchstart', e => { if (e.touches[0]) handlePointer(e.touches[0].clientX); }, { passive: true });
+chartWrap.addEventListener('touchmove', e => { if (e.touches[0]) handlePointer(e.touches[0].clientX); }, { passive: true });
+chartWrap.addEventListener('touchend', () => { state.crosshairIdx = -1; drawChart(); });
+
+// Favorites & Catalog
+$('favCurrentBtn').addEventListener('click', () => {
+  const i = state.favs.indexOf(state.ticker);
+  if (i >= 0) state.favs.splice(i, 1);
+  else state.favs.push(state.ticker);
+  safeStorage.set('ss_favs', JSON.stringify(state.favs));
+  updateHeaderInfo();
+  renderCatalog();
+});
+
+$('stockSearch').addEventListener('input', e => {
+  state.search = e.target.value;
+  renderCatalog();
+});
+
+$('boardFilters').addEventListener('click', e => {
+  const btn = e.target.closest('.pill');
+  if (!btn) return;
+  $('boardFilters').querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  state.filter = btn.dataset.filter;
+  renderCatalog();
+});
+
+$('stockList').addEventListener('click', e => {
+  const star = e.target.closest('[data-star]');
+  if (star) {
+    e.stopPropagation();
+    const sym = star.dataset.star;
+    const i = state.favs.indexOf(sym);
+    if (i >= 0) state.favs.splice(i, 1);
+    else state.favs.push(sym);
+    safeStorage.set('ss_favs', JSON.stringify(state.favs));
+    renderCatalog();
+    updateHeaderInfo();
+    return;
+  }
+  const row = e.target.closest('.stock-row');
+  if (!row) return;
+  state.ticker = row.dataset.secid;
+  state.board = row.dataset.board;
+  safeStorage.set('ss_ticker', state.ticker);
+  safeStorage.set('ss_board', state.board);
+  switchView('chart');
+  loadActiveTicker();
+});
+
+$('runScanBtn').addEventListener('click', runScanner);
+
+(function initScannerControls() {
+  const tfGroup = $('scanTfGroup');
+  if (tfGroup) {
+    tfGroup.querySelectorAll('.pill').forEach(btn => {
+      btn.classList.toggle('active', String(btn.dataset.scanTf) === String(state.scanTf));
+    });
+    tfGroup.addEventListener('click', e => {
+      const btn = e.target.closest('.pill');
+      if (!btn) return;
+      state.scanTf = btn.dataset.scanTf;
+      try { safeStorage.set('ss_scan_tf', state.scanTf); } catch (err) {}
+      tfGroup.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      runScanner();
+    });
+  }
+
+  const modeBtn = $('scanModeBtn');
+  if (modeBtn) {
+    const syncModeText = () => {
+      modeBtn.textContent = (state.scanMode === 'all') ? 'Режим: Все сигналы' : 'Режим: Только строгие';
+    };
+    syncModeText();
+    modeBtn.addEventListener('click', () => {
+      state.scanMode = (state.scanMode === 'all') ? 'strict' : 'all';
+      try { safeStorage.set('ss_scan_mode', state.scanMode); } catch (err) {}
+      syncModeText();
+      loadActiveTicker();
+      runScanner();
+    });
+  }
+
+  ['scanDirAllBtn', 'scanDirBuyBtn', 'scanDirSellBtn'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('click', () => {
+      state.scanDir = el.dataset.scanDir;
+      ['scanDirAllBtn', 'scanDirBuyBtn', 'scanDirSellBtn'].forEach(k => {
+        if ($(k)) $(k).classList.toggle('on', $(k).dataset.scanDir === state.scanDir);
+      });
+      renderScannerList();
+    });
+  });
+
+  const scanBox = $('scannerResults');
+  if (scanBox) {
+    scanBox.addEventListener('click', e => {
+      const card = e.target.closest('[data-open-secid]');
+      if (!card) return;
+      const openTf = Number(card.dataset.openTf);
+      if (openTf && [10, 60, 240, 24].includes(openTf)) {
+        state.tf = openTf;
+        try { safeStorage.set('ss_tf', String(state.tf)); } catch (err) {}
+        if ($('tfGroup')) {
+          $('tfGroup').querySelectorAll('.pill').forEach(p => {
+            p.classList.toggle('active', Number(p.dataset.tf) === state.tf);
+          });
+        }
+      }
+    }, true);
+  }
+})();
+$('scannerResults').addEventListener('click', e => {
+  const card = e.target.closest('[data-open-secid]');
+  if (!card) return;
+  state.ticker = card.dataset.openSecid;
+  state.board = card.dataset.openBoard;
+  switchView('chart');
+  loadActiveTicker();
+});
+
+$('quickBuyBtn').addEventListener('click', () => {
+  $('dealTicker').value = state.ticker;
+  const cat = state.catalog.find(x => x.secid === state.ticker);
+  const lotSize = cat?.lotSize || 1;
+  if (state.signal) {
+    const maxLots = Math.max(1, Math.floor((state.budget || 500) / (state.signal.price * lotSize)));
+    $('dealQty').value = maxLots * lotSize;
+    $('dealPrice').value = state.signal.price.toFixed(2);
+    $('dealTarget').value = state.signal.target.toFixed(2);
+    $('dealStop').value = state.signal.stop.toFixed(2);
+  }
+  switchView('deals');
+});
+
+$('addDealBtn').addEventListener('click', () => {
+  const ticker = $('dealTicker').value.trim().toUpperCase();
+  const qty = Math.max(1, Number($('dealQty').value) || 1);
+  const cat = state.catalog.find(x => x.secid === ticker);
+  const buyPrice = Number($('dealPrice').value) || (cat ? cat.price : (state.signal?.price || 100));
+  const target = Number($('dealTarget').value) || Number((buyPrice * 1.04).toFixed(2));
+  const stop = Number($('dealStop').value) || Number((buyPrice * 0.975).toFixed(2));
+
+  if (!ticker) return showToast('Введите тикер акции');
+  state.deals.unshift({
+    id: Date.now(),
+    ticker,
+    board: cat ? cat.board : 'TQBR',
+    qty,
+    buyPrice,
+    currentPrice: buyPrice,
+    peakPrice: buyPrice,
+    target,
+    stop
+  });
+  saveDeals();
+  renderDeals();
+  showToast(`Сделка ${ticker} добавлена в отслеживание`);
+  checkDeals(false);
+});
+
+function renderJournal() {
+  const card = $('journalCard');
+  if (!card) return;
+  if (!state.journal.length) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+  const wins = state.journal.filter(j => j.net >= 0).length;
+  const totalNet = state.journal.reduce((s, j) => s + j.net, 0);
+  const wr = Math.round((wins / state.journal.length) * 100);
+  $('journalStats').innerHTML = `<span class="${totalNet >= 0 ? 'up' : 'down'}">${totalNet >= 0 ? '+' : ''}${totalNet.toFixed(2)} ₽</span> · WR ${wr}%`;
+
+  $('journalList').innerHTML = state.journal.slice(0, 20).map(j => `
+    <div class="journal-row">
+      <div><b>${j.ticker}</b> <span style="color:var(--text-muted);font-size:11px;">${j.qty} шт · ${j.date}</span></div>
+      <div class="${j.net >= 0 ? 'up' : 'down'}" style="font-weight:700;">${j.net >= 0 ? '+' : ''}${j.net.toFixed(2)} ₽ (${j.netPct >= 0 ? '+' : ''}${j.netPct.toFixed(1)}%)</div>
+    </div>
+  `).join('');
+}
+
+$('dealsList').addEventListener('click', e => {
+  const aiBtn = e.target.closest('[data-ai-deal]');
+  if (aiBtn) {
+    loadAiForDeal(Number(aiBtn.dataset.aiDeal));
+    return;
+  }
+  const btn = e.target.closest('[data-del-deal]');
+  if (!btn) return;
+  const id = Number(btn.dataset.delDeal);
+  const targetDeal = state.deals.find(d => d.id === id);
+  if (targetDeal) {
+    const cur = targetDeal.currentPrice || targetDeal.buyPrice;
+    const calc = calcDealNet(targetDeal.buyPrice, cur, targetDeal.qty);
+    state.journal.unshift({
+      ticker: targetDeal.ticker,
+      qty: targetDeal.qty,
+      net: calc.net,
+      netPct: calc.netPct,
+      date: new Date().toLocaleDateString('ru-RU')
+    });
+    safeStorage.set('ss_journal', JSON.stringify(state.journal.slice(0, 50)));
+  }
+  state.deals = state.deals.filter(d => d.id !== id);
+  saveDeals();
+  renderDeals();
+  renderJournal();
+  showToast('Сделка закрыта и записана в журнал');
+});
+
+$('cfgSound').checked = state.cfg.sound;
+$('cfgAutoCheck').checked = state.cfg.autoCheck;
+if (!state.cfg.tgToken) state.cfg.tgToken = '8801939067:AAEmpCK1Ty5lTiVJuTHpbatvMiNgynsT4Dg';
+if (!state.cfg.tgChatId) state.cfg.tgChatId = '1616263818';
+if (!state.cfg.aiUrl) state.cfg.aiUrl = 'https://script.google.com/macros/s/AKfycbzsMwWnYhmbsf4KXo0s6UQ8bQpFKlEDq6Vq9u_TfrXiEQut5BIZxNhxoD1B_bE_iLOGBw/exec';
+$('tgToken').value = state.cfg.tgToken;
+$('tgChatId').value = state.cfg.tgChatId;
+$('aiUrlInput').value = state.cfg.aiUrl;
+
+function saveCfg() { safeStorage.set('ss_cfg', JSON.stringify(state.cfg)); }
+$('cfgSound').addEventListener('change', e => { state.cfg.sound = e.target.checked; saveCfg(); });
+$('cfgAutoCheck').addEventListener('change', e => { state.cfg.autoCheck = e.target.checked; saveCfg(); });
+$('tariffSelfBtn').addEventListener('click', () => { state.cfg.feeRate = 0.0006; saveCfg(); renderDeals(); showToast('Тариф «Самостоятельный» (0.06%)'); });
+$('tariffInvBtn').addEventListener('click', () => { state.cfg.feeRate = 0.003; saveCfg(); renderDeals(); showToast('Тариф «Инвестиционный» (0.3%)'); });
+$('cfgUseTax').addEventListener('change', e => { state.cfg.useTax = e.target.checked; saveCfg(); renderDeals(); });
+$('cfgMinProfit').addEventListener('input', e => { state.cfg.minProfitPct = Math.max(0.1, Number(e.target.value) || 0.8); saveCfg(); });
+$('cfgTrailDrop').addEventListener('input', e => { state.cfg.trailDropPct = Math.max(0.05, Number(e.target.value) || 0.35); saveCfg(); });
+$('clearJournalBtn').addEventListener('click', () => { state.journal = []; safeStorage.set('ss_journal', '[]'); renderJournal(); showToast('Журнал сделок очищен'); });
+
+$('enablePushBtn').addEventListener('click', async () => {
+  if (!('Notification' in window)) return showToast('Уведомления не поддерживаются этим браузером');
+  const perm = await Notification.requestPermission();
+  showToast(perm === 'granted' ? 'Уведомления включены!' : 'Доступ к уведомлениям отклонён');
+});
+
+$('testSoundBtn').addEventListener('click', () => {
+  playBeep(true);
+  showToast('Звуковой сигнал работает!');
+});
+
+$('saveTgBtn').addEventListener('click', () => {
+  state.cfg.tgToken = $('tgToken').value.trim();
+  state.cfg.tgChatId = $('tgChatId').value.trim();
+  saveCfg();
+  showToast('Настройки Telegram сохранены');
+});
+
+$('testTgBtn').addEventListener('click', async () => {
+  state.cfg.tgToken = $('tgToken').value.trim();
+  state.cfg.tgChatId = $('tgChatId').value.trim();
+  saveCfg();
+  const ok = await sendTelegram('✅ <b>СберСигнал Pro v14</b> подключён!');
+  showToast(ok ? 'Сообщение отправлено в Telegram!' : 'Ошибка отправки — проверьте токен и Chat ID');
+});
+
+$('runAiBtn').addEventListener('click', () => loadAiForCurrentTicker(false));
+$('aiForceBtn').addEventListener('click', () => loadAiForCurrentTicker(true));
+
+function setAutoAi(enabled) {
+  state.cfg.autoAi = Boolean(enabled);
+  saveCfg();
+  syncAutoAiUI();
+  if (state.cfg.autoAi) {
+    showToast('Автозагрузка ИИ-новостей включена');
+    if (!getValidAiCache(state.ticker)) loadAiForCurrentTicker(false);
+  } else {
+    clearTimeout(_autoAiTimer);
+    showToast('Автозагрузка ИИ-новостей выключена (ручной режим)');
+  }
+}
+$('toggleAutoAiBtn').addEventListener('click', () => setAutoAi(!state.cfg.autoAi));
+$('cfgAutoAi').addEventListener('change', e => setAutoAi(e.target.checked));
+syncAutoAiUI();
+
+$('saveAiUrlBtn').addEventListener('click', () => {
+  state.cfg.aiUrl = $('aiUrlInput').value.trim();
+  saveCfg();
+  showToast('URL ИИ-сервера сохранён');
+});
+
+$('testAiUrlBtn').addEventListener('click', async () => {
+  state.cfg.aiUrl = $('aiUrlInput').value.trim();
+  saveCfg();
+  showToast('Проверяем связь с ИИ-сервером...');
+  try {
+    const res = await fetchAiForecast('SBER', 'Сбербанк', { price: 287 }, false);
+    showToast(`ИИ работает! SBER: ${res.verdict} (${res.sentiment > 0 ? '+' : ''}${res.sentiment}/10)`);
+  } catch (e) {
+    showToast('Ошибка ИИ-сервера: ' + (e.message || e));
+  }
+});
+
+window.addEventListener('resize', drawChart);
+
+// === Init ===
+renderCatalog();
+renderDeals();
+renderJournal();
+loadImoex();
+loadFullCatalog();
+loadActiveTicker();
+setInterval(() => {
+  refreshLivePrice();
+  if (state.cfg.autoCheck && state.deals.length) checkDeals(true);
+}, 15000);
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
