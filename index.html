@@ -1138,16 +1138,13 @@
     <span id="imoexBadge" style="font-weight:700;">—</span>
   </div>
 
-  <!-- Top Navigation -->
+  <!-- Top Navigation - Simplified: Only Consensus, Stocks, Deals, Alerts -->
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-view="chart">
-      <span class="nav-ico">📈</span><span>График</span>
+    <button class="nav-btn active" data-view="consensus">
+      <span class="nav-ico">🎯</span><span>Вердикт</span>
     </button>
     <button class="nav-btn" data-view="stocks">
       <span class="nav-ico">📋</span><span>Акции</span>
-    </button>
-    <button class="nav-btn" data-view="scanner">
-      <span class="nav-ico">⚡</span><span>Сигналы</span>
     </button>
     <button class="nav-btn" data-view="deals">
       <span class="nav-ico">💼</span><span>Сделки</span>
@@ -1160,8 +1157,43 @@
 
   <!-- Views -->
   <main class="views">
-    <!-- 1. CHART VIEW -->
-    <section class="view active" id="view-chart">
+    <!-- 1. UNIFIED CONSENSUS VIEW (MAIN) -->
+    <section class="view active" id="view-consensus">
+      <!-- Main Consensus Verdict Card - ALWAYS VISIBLE AT TOP -->
+      <div class="signal-card" id="mainConsensusCard" style="border-color: rgba(41, 98, 255, 0.6); background: linear-gradient(180deg, rgba(41,98,255,0.10) 0%, var(--bg-card) 100%); margin-bottom: 8px;">
+        <div class="signal-top">
+          <span class="verdict-badge" id="mainConsensusBadge" style="font-size:16px;padding:8px 16px;border-radius:10px;background:var(--blue-bg);color:var(--blue);border:1px solid rgba(41,98,255,0.4);">ФОРМИРУЕТСЯ...</span>
+          <div class="conf-box">
+            Уверенность
+            <div class="conf-val" id="mainConsensusConf" style="font-size:16px;">—%</div>
+          </div>
+        </div>
+        <div class="lock-tag" id="mainConsensusLock" style="font-size:11px;">🔐 Единое решение: Теханализ (40%) + Траектория 12 бар (25%) + ИИ-новости (20%) + Мульти-ТФ сканер (15%)</div>
+        <div class="signal-reason" id="mainConsensusReason" style="font-size:13px;font-weight:500;">Собираем данные со всех источников...</div>
+
+        <!-- Quick source badges -->
+        <div class="ind-row" id="mainConsensusSources" style="margin-top:8px;margin-bottom:8px;">
+          <span class="ind-chip" style="background:var(--blue-bg);border-color:rgba(41,98,255,0.4);color:var(--blue);"><b id="mcSrcTech">Тех: —</b></span>
+          <span class="ind-chip" style="background:var(--gold-bg);border-color:rgba(240,185,11,0.4);color:var(--gold);"><b id="mcSrcFc">Прогноз: —</b></span>
+          <span class="ind-chip" style="background:rgba(168,85,247,0.12);border-color:rgba(168,85,247,0.4);color:#c084fc;"><b id="mcSrcAi">ИИ: —</b></span>
+          <span class="ind-chip" style="background:rgba(240,185,11,0.12);border-color:rgba(240,185,11,0.4);color:var(--gold);"><b id="mcSrcScan">Сканер: —</b></span>
+        </div>
+
+        <!-- Key Levels Row -->
+        <div class="levels-grid" id="mainConsensusLevels" style="margin-top:8px;">
+          <div class="level-box"><div class="level-lbl">Вход</div><div class="level-val" id="mcLvlEntry" style="color:var(--blue);">—</div></div>
+          <div class="level-box"><div class="level-lbl">Цель</div><div class="level-val up" id="mcLvlTarget">—</div></div>
+          <div class="level-box"><div class="level-lbl">Стоп</div><div class="level-val down" id="mcLvlStop">—</div></div>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-primary green" id="quickBuyBtn" style="flex:2;">+ Я купил</button>
+          <button class="btn-primary" id="refreshConsensusBtn" style="background:var(--blue);">🔄 Обновить</button>
+          <button class="btn-secondary" id="showConsensusDetailsBtn">📋 Детали</button>
+        </div>
+      </div>
+
+      <!-- Chart Toolbar -->
       <div class="chart-toolbar">
         <div class="tf-group" id="tfGroup">
           <button class="pill" data-tf="10">10м</button>
@@ -1181,6 +1213,7 @@
         </div>
       </div>
 
+      <!-- Chart -->
       <div class="chart-wrap" id="chartWrap">
         <div id="tvChart" style="width:100%;height:100%;"></div>
         <canvas id="chartCanvas" style="display:none;"></canvas>
@@ -1192,142 +1225,86 @@
         <div id="rsiPaneLbl" style="position:absolute;top:3px;left:8px;font-size:10px;color:#a855f7;pointer-events:none;font-weight:700;z-index:3;">RSI(14)</div>
       </div>
 
-      <div class="section">
-        <div class="signal-card hold" id="signalCard">
-          <div class="signal-top">
-            <span class="verdict-badge hold" id="verdictBadge">ЗАГРУЗКА...</span>
-            <div class="conf-box">
-              Уверенность
-              <div class="conf-val" id="confVal">—%</div>
+      <!-- Expandable Detail Sections (collapsed by default) -->
+      <div class="section" style="padding-top:6px;">
+
+        <!-- Technical Analysis Detail -->
+        <details class="card" id="techDetailCard" style="margin-bottom:8px;">
+          <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
+            <span>📊 Технический анализ</span>
+            <span id="techDetailBadge" class="verdict-badge hold" style="font-size:11px;padding:2px 8px;">—</span>
+          </summary>
+          <div class="hint-text" id="techDetailContent" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">Расчёт...</div>
+        </details>
+
+        <!-- Forecast Trajectory Detail -->
+        <details class="card" id="forecastDetailCard" style="margin-bottom:8px;">
+          <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
+            <span>📈 Прогноз траектории (12 бар)</span>
+            <span id="forecastDetailBadge" class="verdict-badge hold" style="font-size:11px;padding:2px 8px;">—</span>
+          </summary>
+          <div class="hint-text" id="forecastDetailContent" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">Ожидание данных...</div>
+        </details>
+
+        <!-- AI News Detail -->
+        <details class="card" id="aiDetailCard" style="margin-bottom:8px;">
+          <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
+            <span>🤖 ИИ-анализ новостей (Gemini)</span>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <span id="aiDetailBadge" class="ai-sent neu" style="font-size:11px;padding:2px 8px;">—</span>
+              <button class="mini-btn on" id="toggleAutoAiBtn" title="Автоматически загружать ИИ-новости">⚡ Авто-ИИ: ВКЛ</button>
+              <button class="mini-btn" id="aiForceBtn" title="Принудительно обновить">↻ Свежие</button>
             </div>
+          </summary>
+          <div id="aiDetailContent" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+            <div class="hint-text">Нажмите «🤖 ИИ-новости» в главной карточке или включите Авто-ИИ.</div>
           </div>
-          <div class="lock-tag" id="lockTag">🔒 Расчёт строго по закрытым свечам MOEX (без случайных скачков)</div>
-          <div class="signal-reason" id="signalReason">Загружаем официальные котировки Московской биржи...</div>
+        </details>
 
-          <div class="levels-grid">
-            <div class="level-box">
-              <div class="level-lbl">Цена MOEX</div>
-              <div class="level-val" id="lvlEntry">—</div>
-            </div>
-            <div class="level-box">
-              <div class="level-lbl">Цель (продать)</div>
-              <div class="level-val up" id="lvlTarget">—</div>
-            </div>
-            <div class="level-box">
-              <div class="level-lbl">Стоп-лосс</div>
-              <div class="level-val down" id="lvlStop">—</div>
-            </div>
-          </div>
+        <!-- Scanner Summary Detail -->
+        <details class="card" id="scannerDetailCard" style="margin-bottom:8px;">
+          <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
+            <span>⚡ Мульти-ТФ сканер</span>
+            <span id="scannerDetailBadge" class="verdict-badge hold" style="font-size:11px;padding:2px 8px;">—</span>
+          </summary>
+          <div class="hint-text" id="scannerDetailContent" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">Запустите сканер для анализа по всем таймфреймам.</div>
+        </details>
 
-          <div class="filters-grid" id="filtersGrid"></div>
-          <div class="ind-row" id="indRow"></div>
-
-          <div class="calc-row">
-            <span style="color:var(--text-muted);white-space:nowrap;">Бюджет (₽):</span>
-            <input type="number" class="calc-input" id="budgetInput" value="500" min="50" step="50">
-            <div id="posCalcOut" style="flex:1;text-align:right;line-height:1.35;color:var(--text-muted);">Расчёт лота...</div>
-          </div>
-
-          <div class="action-row">
-            <button class="btn-primary green" id="quickBuyBtn">+ Я купил</button>
-            <button class="btn-primary" id="runAiBtn">🤖 ИИ-новости</button>
-            <button class="btn-secondary" id="runBacktestBtn" title="Тест на истории">📊</button>
-            <button class="btn-secondary" id="favCurrentBtn" title="В избранное">★</button>
-          </div>
-        </div>
-
-        <!-- UNIFIED CONSENSUS CARD — Single Source of Truth -->
-        <div class="signal-card" id="consensusCard" style="border-color: rgba(41, 98, 255, 0.6); background: linear-gradient(180deg, rgba(41,98,255,0.08) 0%, var(--bg-card) 100%);">
-          <div class="signal-top">
-            <span class="verdict-badge" id="consensusBadge" style="background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(41,98,255,0.4);">ФОРМИРУЕТСЯ...</span>
-            <div class="conf-box">
-              Уверенность
-              <div class="conf-val" id="consensusConfVal">—%</div>
-            </div>
-          </div>
-          <div class="lock-tag" id="consensusLockTag">🔐 Единое решение: Теханализ + Прогноз (12 бар) + ИИ-новости + Мульти-ТФ сканер</div>
-          <div class="signal-reason" id="consensusReason">Собираем данные со всех источников для формирования консенсуса...</div>
-
-          <div class="filters-grid" id="consensusFilters"></div>
-
-          <div class="ind-row" id="consensusSources">
-            <span class="ind-chip" style="background: var(--blue-bg); border-color: rgba(41,98,255,0.4); color: var(--blue);">📊 Теханализ: <b id="srcTech">—</b></span>
-            <span class="ind-chip" style="background: var(--gold-bg); border-color: rgba(240,185,11,0.4); color: var(--gold);">📈 Траектория: <b id="srcForecast">—</b></span>
-            <span class="ind-chip" style="background: rgba(168,85,247,0.12); border-color: rgba(168,85,247,0.4); color: #c084fc;">🤖 ИИ-новости: <b id="srcAi">—</b></span>
-            <span class="ind-chip" style="background: rgba(240,185,11,0.12); border-color: rgba(240,185,11,0.4); color: var(--gold);">⚡ Сканер: <b id="srcScanner">—</b></span>
-          </div>
-
-          <div class="action-row">
-            <button class="btn-primary" id="refreshConsensusBtn" style="background: var(--blue);">🔄 Обновить консенсус</button>
-            <button class="btn-secondary" id="showConsensusDetailsBtn">📋 Детали голосования</button>
-          </div>
-        </div>
-
-        <div class="pts-card" id="pointsCard">
-          <div class="pts-header">
-            <span style="font-size:13.5px;font-weight:800;">🎯 Лучшие точки входа и продажи</span>
-            <span class="pts-status wait" id="ptsStatusBadge">Расчёт...</span>
-          </div>
-          <div class="fc-strip" id="fcStrip">
+        <!-- Entry/Exit Points Detail -->
+        <details class="pts-card" id="pointsDetailCard" style="margin-bottom:8px;">
+          <summary class="pts-header" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
+            <span style="font-size:13.5px;font-weight:800;">🎯 Точки входа и продажи</span>
+            <span class="pts-status wait" id="ptsDetailStatus">Расчёт...</span>
+          </summary>
+          <div class="fc-strip" id="fcDetailStrip" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
             <div class="fc-row">
               <span style="font-weight:700;color:var(--gold);">📈 Прогноз траектории (12 свечей)</span>
-              <span id="fcDirBadge" style="font-weight:800;font-size:11.5px;">—</span>
+              <span id="fcDetailDir" style="font-weight:800;font-size:11.5px;">—</span>
             </div>
-            <div class="fc-meta" id="fcDetails">Ожидание данных MOEX для расчёта траектории...</div>
+            <div class="fc-meta" id="fcDetailMeta">Ожидание данных...</div>
           </div>
-          <div class="pts-grid">
-            <div class="pts-box">
-              <div class="pts-lbl">Лучший вход (зона покупки)</div>
-              <div class="pts-val up" id="ptsEntryVal">—</div>
-              <div class="pts-sub" id="ptsEntrySub">Ожидание данных MOEX</div>
-            </div>
-            <div class="pts-box">
-              <div class="pts-lbl">Защитный стоп-лосс</div>
-              <div class="pts-val down" id="ptsStopVal">—</div>
-              <div class="pts-sub" id="ptsStopSub">Риск / Прибыль: —</div>
-            </div>
-            <div class="pts-box">
-              <div class="pts-lbl">Продажа 1 (быстрая)</div>
-              <div class="pts-val up" id="ptsSell1Val">—</div>
-              <div class="pts-sub" id="ptsSell1Sub">Чистыми после комиссий</div>
-            </div>
-            <div class="pts-box">
-              <div class="pts-lbl">Продажа 2 (основная цель)</div>
-              <div class="pts-val" style="color:var(--green-bright);" id="ptsSell2Val">—</div>
-              <div class="pts-sub" id="ptsSell2Sub">Чистыми после комиссий</div>
-            </div>
+          <div class="pts-grid" id="ptsDetailGrid" style="margin-top:8px;">
+            <div class="pts-box"><div class="pts-lbl">Вход (зона)</div><div class="pts-val up" id="ptsDetailEntry">—</div><div class="pts-sub" id="ptsDetailEntrySub">—</div></div>
+            <div class="pts-box"><div class="pts-lbl">Стоп-лосс</div><div class="pts-val down" id="ptsDetailStop">—</div><div class="pts-sub" id="ptsDetailStopSub">—</div></div>
+            <div class="pts-box"><div class="pts-lbl">Продажа 1</div><div class="pts-val up" id="ptsDetailSell1">—</div><div class="pts-sub" id="ptsDetailSell1Sub">—</div></div>
+            <div class="pts-box"><div class="pts-lbl">Продажа 2</div><div class="pts-val" style="color:var(--green-bright);" id="ptsDetailSell2">—</div><div class="pts-sub" id="ptsDetailSell2Sub">—</div></div>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <div class="hint-text" id="ptsHint" style="flex:1;">Зелёные ▲ и красные ▼ на графике отмечают лучшие точки разворота и входа.</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+            <div class="hint-text" id="ptsDetailHint" style="flex:1;">—</div>
             <button class="mini-btn" id="applyPtsBtn" style="color:var(--green-bright);border-color:rgba(38,166,154,0.5);white-space:nowrap;">В сделку →</button>
           </div>
-        </div>
+        </details>
 
-        <div class="ai-card" id="aiCard">
-          <div class="ai-header">
-            <span style="font-size:13.5px;font-weight:800;">🤖 ИИ-анализ новостей (Gemini)</span>
-            <div style="display:flex;gap:5px;align-items:center;">
-              <button class="mini-btn on" id="toggleAutoAiBtn" title="Автоматически загружать ИИ-новости при открытии акции">⚡ Авто-ИИ: ВКЛ</button>
-              <button class="mini-btn" id="aiForceBtn" title="Принудительно обновить (без кэша)">↻ Свежие</button>
-            </div>
-          </div>
-          <div id="aiBody" class="hint-text">
-            Нажмите <b>«🤖 ИИ-новости»</b> выше, чтобы нейросеть собрала свежие новости с MOEX, РБК, Интерфакса и Smart-Lab и составила прогноз по <b id="aiHintTicker">SBER</b>.
-          </div>
-        </div>
+        <!-- Backtest Detail -->
+        <details class="card" id="backtestDetailCard" style="margin-bottom:8px;">
+          <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
+            <span>📊 Бэктест на истории</span>
+            <button class="mini-btn" id="runBacktestBtn" title="Тест на истории">▶ Запустить</button>
+          </summary>
+          <div class="hint-text" id="backtestDetailContent" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">Нажмите «Запустить» для проверки стратегии на реальных закрытых свечах.</div>
+          <div class="bt-grid" id="backtestDetailGrid" style="margin-top:8px;"></div>
+        </details>
 
-        <div class="card" id="backtestCard" style="display:none;">
-          <div class="card-title">
-            <span>📊 Бэктест стратегии (с комиссией Сбера)</span>
-            <button class="mini-btn" id="closeBtBtn">✕</button>
-          </div>
-          <div class="hint-text" id="btSummary">Проверка на реальных закрытых свечах...</div>
-          <div class="bt-grid" id="btGrid"></div>
-        </div>
-
-        <div class="hint-text" style="padding:0 2px;">
-          <b>Движок TradingView + Авто-ИИ прогноз v14:</b> пунктирная траектория справа от последней свечи рассчитывает вероятное движение на 12 баров вперёд (регрессия, импульс EMA/MACD, RSI, уровни поддержки/сопротивления + фон ИИ-новостей при их загрузке), а точки входа и выхода считаются с запасом выше безубытка (комиссия Сбера + НДФЛ). Это математическая оценка, а не 100% гарантия — всегда используйте стоп-лосс.<br><b>Защита графика:</b> графики строятся на официальном движке <b>TradingView Lightweight Charts</b> (зум пальцами, авто-масштаб, живая свеча каждые 15 сек). Защита от ложных продаж блокирует «ПРОДАВАТЬ» на локальном дне у уровня поддержки и при низком RSI (≤ 38). Бесплатный API MOEX имеет биржевую задержку 15 мин, но кэш-лаги браузера полностью устранены.
-        </div>
       </div>
     </section>
 
@@ -1346,34 +1323,7 @@
       <div class="stock-list" id="stockList"></div>
     </section>
 
-    <!-- 3. SCANNER / SIGNALS VIEW -->
-    <section class="view" id="view-scanner">
-      <div class="section">
-        <div class="card">
-          <div class="card-title">
-            <span>Сигналы и сканер MOEX</span>
-            <button class="mini-btn on" id="runScanBtn">↻ Сканировать</button>
-          </div>
-          <div class="hint-text" style="margin-bottom:8px;">Выберите горизонт (10м, 1ч, 4ч, 1Д или Все сразу) и режим сигналов: чёткие точки входа и реальной продажи.</div>
-          <div class="tf-group" id="scanTfGroup" style="margin-bottom:8px;flex-wrap:wrap;">
-            <button class="pill" data-scan-tf="10">10м</button>
-            <button class="pill" data-scan-tf="60">1ч</button>
-            <button class="pill" data-scan-tf="240">4ч</button>
-            <button class="pill active" data-scan-tf="24">1Д</button>
-            <button class="pill" data-scan-tf="ALL">Все</button>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="mini-btn on" id="scanModeBtn" title="Режим сигналов: Все (частые + активные) или Строгие">Режим: Все сигналы</button>
-            <button class="mini-btn on" id="scanDirAllBtn" data-scan-dir="ALL">Все</button>
-            <button class="mini-btn" id="scanDirBuyBtn" data-scan-dir="BUY">Вход / Покупка</button>
-            <button class="mini-btn" id="scanDirSellBtn" data-scan-dir="SELL">Продажа / Выход</button>
-          </div>
-        </div>
-        <div id="scannerResults" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-    </section>
-
-    <!-- 4. MY DEALS / PORTFOLIO VIEW -->
+    <!-- 3. MY DEALS / PORTFOLIO VIEW -->
     <section class="view" id="view-deals">
       <div class="section">
         <div class="card">
@@ -3864,34 +3814,36 @@ function renderOptimalPointsCard() {
 function renderSignalCard() {
   const s = state.signal;
   if (!s) return;
+
+  // --- OLD signalCard (kept for compatibility) ---
   const card = $('signalCard');
-  card.className = 'signal-card ' + s.cls;
+  if (card) {
+    card.className = 'signal-card ' + s.cls;
+    const badge = $('verdictBadge');
+    if (badge) { badge.className = 'verdict-badge ' + s.cls; badge.textContent = s.label; }
+    if ($('confVal')) $('confVal').textContent = s.confidence + '%';
+    if ($('lockTag')) $('lockTag').textContent = `🔒 Зафиксировано по закрытой свече (${s.closedTime || 'MOEX'}) — не прыгает при обновлении`;
+    if ($('signalReason')) $('signalReason').textContent = s.reason;
+    if ($('lvlEntry')) $('lvlEntry').textContent = fmtPrice(s.price) + ' ₽';
+    if ($('lvlTarget')) $('lvlTarget').textContent = fmtPrice(s.target) + ' ₽';
+    if ($('lvlStop')) $('lvlStop').textContent = fmtPrice(s.stop) + ' ₽';
+    if ($('filtersGrid')) $('filtersGrid').innerHTML = (s.filters || []).map(f => {
+      const ico = f.status === 'ok' ? '✓' : (f.status === 'bad' ? '✕' : '•');
+      return `<span class="flt-chip ${f.status}">${ico} ${f.name}</span>`;
+    }).join('');
+    if ($('indRow')) $('indRow').innerHTML = `
+      <span class="ind-chip">RSI(14, TV): <b>${s.rsi.toFixed(1)}</b></span>
+      <span class="ind-chip">ADX(14): <b>${(s.adx || 0).toFixed(1)}</b></span>
+      <span class="ind-chip">MACD: <b>${s.macdHist >= 0 ? '+' : ''}${s.macdHist.toFixed(2)}</b></span>
+      <span class="ind-chip">Объём: <b>${s.volRatio.toFixed(1)}x</b></span>
+    `;
+  }
 
-  const badge = $('verdictBadge');
-  badge.className = 'verdict-badge ' + s.cls;
-  badge.textContent = s.label;
+  // --- MAIN CONSENSUS CARD (always visible at top) ---
+  renderMainConsensusCard(s);
 
-  $('confVal').textContent = s.confidence + '%';
-  $('lockTag').textContent = `🔒 Зафиксировано по закрытой свече (${s.closedTime || 'MOEX'}) — не прыгает при обновлении`;
-  $('signalReason').textContent = s.reason;
-  $('lvlEntry').textContent = fmtPrice(s.price) + ' ₽';
-  $('lvlTarget').textContent = fmtPrice(s.target) + ' ₽';
-  $('lvlStop').textContent = fmtPrice(s.stop) + ' ₽';
-
-  $('filtersGrid').innerHTML = (s.filters || []).map(f => {
-    const ico = f.status === 'ok' ? '✓' : (f.status === 'bad' ? '✕' : '•');
-    return `<span class="flt-chip ${f.status}">${ico} ${f.name}</span>`;
-  }).join('');
-
-  $('indRow').innerHTML = `
-    <span class="ind-chip">RSI(14, TV): <b>${s.rsi.toFixed(1)}</b></span>
-    <span class="ind-chip">ADX(14): <b>${(s.adx || 0).toFixed(1)}</b></span>
-    <span class="ind-chip">MACD: <b>${s.macdHist >= 0 ? '+' : ''}${s.macdHist.toFixed(2)}</b></span>
-    <span class="ind-chip">Объём: <b>${s.volRatio.toFixed(1)}x</b></span>
-  `;
-
-  // === RENDER UNIFIED CONSENSUS CARD ===
-  renderConsensusCard(s);
+  // --- DETAIL CARDS (inside expandable sections) ---
+  renderConsensusDetailCards(s);
 
   renderOptimalPointsCard();
   renderPositionCalc();
@@ -3900,6 +3852,141 @@ function renderSignalCard() {
   const timeStr = state.liveQuote?.time ? ` · ${state.liveQuote.time.slice(0,5)}` : '';
   const dotCls = state.netStatus === 'online' ? '' : (state.netStatus === 'cached' ? 'cached' : 'offline');
   $('hdrChange').innerHTML = `<span class="status-dot ${dotCls}"></span><span class="${chgPct >= 0 ? 'up' : 'down'}">${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%</span>${timeStr}`;
+}
+
+function renderMainConsensusCard(s) {
+  const forecast = s.forecast || calcPriceForecast(state.candles, s, state.tf, state.ticker);
+  const aiMeta = s.aiMeta || getAiSignalMeta(state.ticker);
+  const consensus = buildUnifiedConsensus(s, forecast, aiMeta, lastScannerResults, state.ticker);
+
+  // Main verdict badge
+  const badge = $('mainConsensusBadge');
+  if (badge) {
+    badge.className = 'verdict-badge ' + consensus.cls;
+    badge.textContent = consensus.label;
+  }
+  if ($('mainConsensusConf')) $('mainConsensusConf').textContent = consensus.confidence + '%';
+  if ($('mainConsensusLock')) $('mainConsensusLock').textContent = `🔐 Единое решение: Теханализ (${s.verdict}) + Траектория (${forecast?.direction || 'FLAT'}) + ИИ-новости (${aiMeta?.dir || 'FLAT'}) + Сканер (${consensus.components.scanner.verdict})`;
+  if ($('mainConsensusReason')) $('mainConsensusReason').textContent = consensus.reason;
+
+  // Source badges
+  if ($('mcSrcTech')) { $('mcSrcTech').textContent = `Тех: ${s.verdict}`; $('mcSrcTech').className = s.verdict === 'BUY' ? 'up' : (s.verdict === 'SELL' ? 'down' : 'neutral'); }
+  if ($('mcSrcFc')) { $('mcSrcFc').textContent = `Прогноз: ${forecast?.direction || 'FLAT'}`; $('mcSrcFc').className = forecast?.direction === 'UP' ? 'up' : (forecast?.direction === 'DOWN' ? 'down' : 'neutral'); }
+  if ($('mcSrcAi')) { $('mcSrcAi').textContent = `ИИ: ${aiMeta?.dir || 'FLAT'}`; $('mcSrcAi').className = aiMeta?.dir === 'UP' ? 'up' : (aiMeta?.dir === 'DOWN' ? 'down' : 'neutral'); }
+  if ($('mcSrcScan')) { $('mcSrcScan').textContent = `Сканер: ${consensus.components.scanner.verdict}`; $('mcSrcScan').className = consensus.components.scanner.verdict === 'BUY' ? 'up' : (consensus.components.scanner.verdict === 'SELL' ? 'down' : 'neutral'); }
+
+  // Key levels
+  const op = s.optimal;
+  if (op) {
+    if ($('mcLvlEntry')) $('mcLvlEntry').textContent = `${fmtPrice(op.entryLow)}–${fmtPrice(op.entryHigh)}`;
+    if ($('mcLvlTarget')) $('mcLvlTarget').textContent = fmtPrice(op.sell1);
+    if ($('mcLvlStop')) $('mcLvlStop').textContent = fmtPrice(op.stop);
+  } else {
+    if ($('mcLvlEntry')) $('mcLvlEntry').textContent = fmtPrice(s.price);
+    if ($('mcLvlTarget')) $('mcLvlTarget').textContent = fmtPrice(s.target);
+    if ($('mcLvlStop')) $('mcLvlStop').textContent = fmtPrice(s.stop);
+  }
+}
+
+function renderConsensusDetailCards(s) {
+  const forecast = s.forecast || calcPriceForecast(state.candles, s, state.tf, state.ticker);
+  const aiMeta = s.aiMeta || getAiSignalMeta(state.ticker);
+  const consensus = buildUnifiedConsensus(s, forecast, aiMeta, lastScannerResults, state.ticker);
+  const op = s.optimal;
+
+  // 1. Technical Analysis Detail
+  if ($('techDetailBadge')) { $('techDetailBadge').className = 'verdict-badge ' + s.cls; $('techDetailBadge').textContent = s.label; }
+  if ($('techDetailContent')) {
+    const filtersHtml = (s.filters || []).map(f => {
+      const ico = f.status === 'ok' ? '✅' : (f.status === 'bad' ? '❌' : '⚠️');
+      return `<div style="margin:4px 0;padding:6px 8px;background:var(--bg-panel);border-radius:6px;border:1px solid var(--border);"><b>${ico} ${f.name}</b><br><small style="color:var(--text-muted);">${f.tip || ''}</small></div>`;
+    }).join('');
+    $('techDetailContent').innerHTML = `
+      <div style="margin-bottom:8px;"><b>Вердикт:</b> <span class="${s.cls}">${s.label}</span> (уверенность ${s.confidence}%)</div>
+      <div style="margin-bottom:8px;"><b>Счёт:</b> ${s.score.toFixed(1)} | <b>RSI:</b> ${s.rsi.toFixed(1)} | <b>ADX:</b> ${(s.adx||0).toFixed(1)} | <b>MACD:</b> ${s.macdHist>=0?'+':''}${s.macdHist.toFixed(2)} | <b>Объём:</b> ${s.volRatio.toFixed(1)}x</div>
+      <div style="margin-bottom:8px;"><b>Причина:</b> ${s.reason}</div>
+      <div><b>Фильтры:</b>${filtersHtml}</div>
+    `;
+  }
+
+  // 2. Forecast Trajectory Detail
+  if ($('forecastDetailBadge')) { $('forecastDetailBadge').className = 'verdict-badge ' + (forecast?.direction === 'UP' ? 'buy' : forecast?.direction === 'DOWN' ? 'sell' : 'hold'); $('forecastDetailBadge').textContent = forecast?.dirLabel || 'FLAT'; }
+  if ($('forecastDetailContent') && forecast) {
+    $('forecastDetailContent').innerHTML = `
+      <div style="margin-bottom:8px;"><b>Направление:</b> <span class="${forecast.direction === 'UP' ? 'up' : forecast.direction === 'DOWN' ? 'down' : 'neutral'}">${forecast.dirLabel}</span></div>
+      <div style="margin-bottom:8px;"><b>Ожидаемая цена (12 бар):</b> ${fmtPrice(forecast.endPrice)} ₽</div>
+      <div style="margin-bottom:8px;"><b>Коридор:</b> ${fmtPrice(forecast.endLower)} – ${fmtPrice(forecast.endUpper)} ₽</div>
+      <div style="margin-bottom:8px;"><b>ИИ-фон:</b> ${forecast.usedAi ? `✅ Учтён (${forecast.aiSent > 0 ? '+' : ''}${forecast.aiSent}/10)` : '⏳ Не загружен'}</div>
+      <div style="margin-bottom:8px;"><b>План входа:</b> ${forecast.plannedEntryPt ? `~${fmtPrice(forecast.plannedEntryPt.value)} ₽ через ${Math.round((forecast.plannedEntryPt.time - forecast.midPts[0].time)/60)} мин` : '—'}</div>
+      <div><b>План выхода:</b> ${forecast.plannedExitPt ? `~${fmtPrice(forecast.plannedExitPt.value)} ₽` : '—'}</div>
+    `;
+  }
+
+  // 3. AI News Detail
+  if ($('aiDetailBadge')) {
+    const sent = aiMeta?.sent || 0;
+    $('aiDetailBadge').className = 'ai-sent ' + (sent >= 2 ? 'pos' : sent <= -2 ? 'neg' : 'neu');
+    $('aiDetailBadge').textContent = aiMeta ? `${aiMeta.verdict} (${sent > 0 ? '+' : ''}${sent}/10)` : 'Нет данных';
+  }
+  if ($('aiDetailContent')) {
+    const cached = getValidAiCache(state.ticker);
+    if (cached) {
+      $('aiDetailContent').innerHTML = renderAiResultHtml(cached);
+    } else if (state.aiInFlight && state.aiInFlight[state.ticker]) {
+      $('aiDetailContent').innerHTML = '<div class="hint-text">⏳ Загружаем ИИ-новости...</div>';
+    } else {
+      $('aiDetailContent').innerHTML = '<div class="hint-text">Нажмите «🤖 ИИ-новости» в главной карточке или включите Авто-ИИ для загрузки.</div>';
+    }
+  }
+
+  // 4. Scanner Detail
+  if ($('scannerDetailBadge')) { $('scannerDetailBadge').className = 'verdict-badge ' + consensus.components.scanner.cls; $('scannerDetailBadge').textContent = consensus.components.scanner.verdict; }
+  if ($('scannerDetailContent')) {
+    if (lastScannerResults && lastScannerResults.length) {
+      const relevant = lastScannerResults.filter(r => r.secid === state.ticker);
+      if (relevant.length) {
+        const html = relevant.map(r => `
+          <div style="margin:6px 0;padding:8px;background:var(--bg-panel);border-radius:6px;border:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;"><b>${r.secid} ${getTfLabel(r.tf)}</b> <span class="verdict-badge ${r.sig.cls}" style="font-size:10px;">${r.sig.label}</span></div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Вход: ${r.sig.optimal ? fmtPrice(r.sig.optimal.entryMid) : fmtPrice(r.sig.price)} | Цель: ${r.sig.optimal ? fmtPrice(r.sig.optimal.sell1) : fmtPrice(r.sig.target)} | Стоп: ${r.sig.optimal ? fmtPrice(r.sig.optimal.stop) : fmtPrice(r.sig.stop)} | RSI: ${r.sig.rsi.toFixed(0)}</div>
+          </div>
+        `).join('');
+        $('scannerDetailContent').innerHTML = `<div>${html}</div>`;
+      } else {
+        $('scannerDetailContent').innerHTML = '<div class="hint-text">Нет данных сканера для этого тикера. Нажмите «Сканировать» в настройках.</div>';
+      }
+    } else {
+      $('scannerDetailContent').innerHTML = '<div class="hint-text">Сканер не запускался. Откройте настройки и нажмите «Сканировать».</div>';
+    }
+  }
+
+  // 5. Points Detail
+  if (op && $('ptsDetailStatus')) {
+    if (op.inEntryZone) { $('ptsDetailStatus').className = 'pts-status in'; $('ptsDetailStatus').textContent = '🟢 СЕЙЧАС В ЗОНЕ ВХОДА'; }
+    else if (op.belowZone) { $('ptsDetailStatus').className = 'pts-status warn'; $('ptsDetailStatus').textContent = '⚠️ НИЖЕ ПОДДЕРЖКИ'; }
+    else { $('ptsDetailStatus').className = 'pts-status wait'; $('ptsDetailStatus').textContent = `⏳ Ждать откат ${op.distToEntryPct.toFixed(1)}%`; }
+  }
+  if (forecast && $('fcDetailDir')) {
+    $('fcDetailDir').textContent = forecast.dirLabel;
+    $('fcDetailDir').className = forecast.direction === 'UP' ? 'up' : forecast.direction === 'DOWN' ? 'down' : 'neutral';
+  }
+  if (forecast && $('fcDetailMeta')) {
+    $('fcDetailMeta').innerHTML = `Ожидаемая: <b>${fmtPrice(forecast.endPrice)} ₽</b> · Коридор: ${fmtPrice(forecast.endLower)}–${fmtPrice(forecast.endUpper)} ₽ ${forecast.usedAi ? `· 🤖 ИИ: ${forecast.aiSent > 0 ? '+' : ''}${forecast.aiSent}/10` : ''}`;
+  }
+  if (op) {
+    if ($('ptsDetailEntry')) $('ptsDetailEntry').textContent = `${fmtPrice(op.entryLow)} – ${fmtPrice(op.entryHigh)} ₽`;
+    if ($('ptsDetailEntrySub')) $('ptsDetailEntrySub').textContent = op.inEntryZone ? `Текущая ${fmtPrice(s.price)} ₽ — выгодная точка` : (op.belowZone ? 'Ждём возврата выше поддержки' : `Ориентир: ~${fmtPrice(op.entryMid)} ₽`);
+    if ($('ptsDetailSell1')) $('ptsDetailSell1').textContent = `${fmtPrice(op.sell1)} ₽`;
+    if ($('ptsDetailSell1Sub')) $('ptsDetailSell1Sub').textContent = `+${op.tp1NetPct.toFixed(2)}% · R:R 1:${op.rr1.toFixed(1)}`;
+    if ($('ptsDetailSell2')) $('ptsDetailSell2').textContent = `${fmtPrice(op.sell2)} ₽`;
+    if ($('ptsDetailSell2Sub')) $('ptsDetailSell2Sub').textContent = `+${op.tp2NetPct.toFixed(2)}% · R:R 1:${op.rr2.toFixed(1)}`;
+    if ($('ptsDetailStop')) $('ptsDetailStop').textContent = `${fmtPrice(op.stop)} ₽`;
+    if ($('ptsDetailStopSub')) $('ptsDetailStopSub').textContent = `Риск ${op.stopPct.toFixed(1)}%`;
+    if ($('ptsDetailHint')) $('ptsDetailHint').textContent = op.inEntryZone ? 'Цена в зоне покупки. Цели строго выше безубытка.' : 'Ждите отката к синей линии «Вход» на графике.';
+  }
+
+  // 6. Backtest Detail (only when run)
+  // Handled by runBacktest function
 }
 
 function renderConsensusCard(techSignal) {
@@ -3985,6 +4072,8 @@ async function loadActiveTicker() {
     renderSignalCard();
     drawChart(true);
     scheduleAutoAi(state.ticker);
+    // Run scanner in background for consensus data
+    runScanner().catch(() => {});
   } catch (e) {
     // NEVER generate fake random candles! Use last real cached candles if available, else show honest error.
     const cachedRaw = safeStorage.get(cacheKey);
@@ -4062,76 +4151,14 @@ function renderCatalog() {
   }).join('');
 }
 
-// === Market Scanner (real MOEX data only, multi-timeframe + explicit Buy/Sell rules) ===
+// === Market Scanner (background for consensus) ===
 let lastScannerResults = [];
 
-function renderScannerList() {
-  const box = $('scannerResults');
-  if (!lastScannerResults.length) {
-    box.innerHTML = `<div class="card hint-text" style="color:#ff8a80;">Не удалось получить данные с MOEX. Проверьте интернет и нажмите «Сканировать».</div>`;
-    return;
-  }
-
-  let filtered = lastScannerResults.slice();
-  if (state.scanDir === 'BUY') {
-    filtered = filtered.filter(r => r.sig.verdict === 'BUY');
-  } else if (state.scanDir === 'SELL') {
-    filtered = filtered.filter(r => r.sig.verdict === 'SELL' || r.sig.rsi >= 64);
-  }
-
-  if (!filtered.length) {
-    box.innerHTML = `<div class="card hint-text">По выбранному фильтру сейчас нет активных сигналов — переключите горизонт (например, <b>Все</b>, <b>1ч</b> или <b>1Д</b>) или нажмите <b>«Все»</b>.</div>`;
-    return;
-  }
-
-  box.innerHTML = filtered.map(r => {
-    const op = r.sig.optimal;
-    const tfBadge = `<span class="board-tag">${escapeHtml(getTfLabel(r.tf))}</span>`;
-    const entryTag = op?.inEntryZone ? '<span class="entry-pill">🎯 У входа</span>' : '';
-    const entryPrice = op ? op.entryMid : r.sig.price;
-    const sellPrice = op ? op.sell1 : r.sig.target;
-    const stopPrice = op ? op.stop : r.sig.stop;
-
-    let actionHeadline = '';
-    let actionDetail = '';
-    if (r.sig.verdict === 'BUY') {
-      actionHeadline = `🟢 КУПИТЬ: лимитка у ${fmtPrice(entryPrice)} ₽ (сейчас ${fmtPrice(r.sig.price)} ₽)`;
-      actionDetail = `Продавать на цели <b>${fmtPrice(sellPrice)} ₽</b> (при откате/развороте тренда — по рынку). Защитный стоп: <b>${fmtPrice(stopPrice)} ₽</b>.`;
-    } else if (r.sig.verdict === 'SELL') {
-      actionHeadline = `🔴 ПРОДАВАТЬ: выход/фиксация около ${fmtPrice(r.sig.price)} ₽`;
-      actionDetail = `Продавайте позицию сейчас по стакану или у сопротивления <b>${fmtPrice(sellPrice)} ₽</b>; новый вход только ниже <b>${fmtPrice(entryPrice)} ₽</b>.`;
-    } else {
-      actionHeadline = `🟡 ЖДАТЬ: вход у ${fmtPrice(entryPrice)} ₽ · продажа у ${fmtPrice(sellPrice)} ₽`;
-      actionDetail = r.sig.blockedReason || `Не входите на хаях — ждите отката к ${fmtPrice(entryPrice)} ₽ или фиксации у ${fmtPrice(sellPrice)} ₽.`;
-    }
-
-    return `
-    <div class="card" style="cursor:pointer;" data-open-secid="${r.secid}" data-open-board="${r.board}" data-open-tf="${r.tf}">
-      <div class="signal-top" style="margin-bottom:5px;">
-        <div>
-          <span style="font-weight:800;font-size:14px;">${r.secid}</span>
-          <span style="font-size:12px;color:var(--text-muted);margin-left:5px;">${r.name}</span> ${tfBadge} ${entryTag}
-        </div>
-        <span class="verdict-badge ${r.sig.cls}" style="font-size:11.5px;padding:3px 8px;">${r.sig.label} (${r.sig.confidence}%)</span>
-      </div>
-      <div style="font-size:12px;font-weight:700;color:var(--text-main);margin-bottom:4px;">${actionHeadline}</div>
-      <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;line-height:1.35;">${actionDetail}</div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);background:var(--bg-panel);padding:5px 8px;border-radius:6px;border:1px solid var(--border);">
-        <span>RSI: <b>${r.sig.rsi.toFixed(0)}</b> · ADX: <b>${(r.sig.adx || 0).toFixed(0)}</b></span>
-        <span>Вход: <b style="color:#29b6f6;">${fmtPrice(entryPrice)} ₽</b> · Цель: <b class="up">${fmtPrice(sellPrice)} ₽</b></span>
-      </div>
-    </div>
-  `;
-  }).join('');
-}
-
 async function runScanner() {
-  const box = $('scannerResults');
   const isAllTf = state.scanTf === 'ALL';
   const tfsToScan = isAllTf ? [10, 60, 240, 24] : [Number(state.scanTf)];
   const tickersToScan = isAllTf ? TOP_SCAN_TICKERS.slice(0, 8) : TOP_SCAN_TICKERS;
 
-  box.innerHTML = `<div class="card hint-text">Загружаем реальные свечи MOEX (${tickersToScan.length} бумаг × ${tfsToScan.map(getTfLabel).join(', ')})...</div>`;
   const results = [];
 
   const tasks = [];
@@ -4161,7 +4188,7 @@ async function runScanner() {
   });
 
   lastScannerResults = results;
-  renderScannerList();
+  // Scanner runs in background for consensus; no UI to update
 }
 
 // === Deals & Sell Alerts ===
@@ -4347,8 +4374,7 @@ function switchView(name) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   $('view-' + name).classList.add('active');
   document.querySelector(`.nav-btn[data-view="${name}"]`).classList.add('active');
-  if (name === 'chart') setTimeout(drawChart, 30);
-  if (name === 'scanner' && !$('scannerResults').children.length) runScanner();
+  if (name === 'consensus') setTimeout(drawChart, 30);
   if (name === 'deals') renderDeals();
 }
 
@@ -4579,80 +4605,7 @@ $('stockList').addEventListener('click', e => {
   state.board = row.dataset.board;
   safeStorage.set('ss_ticker', state.ticker);
   safeStorage.set('ss_board', state.board);
-  switchView('chart');
-  loadActiveTicker();
-});
-
-$('runScanBtn').addEventListener('click', runScanner);
-
-(function initScannerControls() {
-  const tfGroup = $('scanTfGroup');
-  if (tfGroup) {
-    tfGroup.querySelectorAll('.pill').forEach(btn => {
-      btn.classList.toggle('active', String(btn.dataset.scanTf) === String(state.scanTf));
-    });
-    tfGroup.addEventListener('click', e => {
-      const btn = e.target.closest('.pill');
-      if (!btn) return;
-      state.scanTf = btn.dataset.scanTf;
-      try { safeStorage.set('ss_scan_tf', state.scanTf); } catch (err) {}
-      tfGroup.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      runScanner();
-    });
-  }
-
-  const modeBtn = $('scanModeBtn');
-  if (modeBtn) {
-    const syncModeText = () => {
-      modeBtn.textContent = (state.scanMode === 'all') ? 'Режим: Все сигналы' : 'Режим: Только строгие';
-    };
-    syncModeText();
-    modeBtn.addEventListener('click', () => {
-      state.scanMode = (state.scanMode === 'all') ? 'strict' : 'all';
-      try { safeStorage.set('ss_scan_mode', state.scanMode); } catch (err) {}
-      syncModeText();
-      loadActiveTicker();
-      runScanner();
-    });
-  }
-
-  ['scanDirAllBtn', 'scanDirBuyBtn', 'scanDirSellBtn'].forEach(id => {
-    const el = $(id);
-    if (!el) return;
-    el.addEventListener('click', () => {
-      state.scanDir = el.dataset.scanDir;
-      ['scanDirAllBtn', 'scanDirBuyBtn', 'scanDirSellBtn'].forEach(k => {
-        if ($(k)) $(k).classList.toggle('on', $(k).dataset.scanDir === state.scanDir);
-      });
-      renderScannerList();
-    });
-  });
-
-  const scanBox = $('scannerResults');
-  if (scanBox) {
-    scanBox.addEventListener('click', e => {
-      const card = e.target.closest('[data-open-secid]');
-      if (!card) return;
-      const openTf = Number(card.dataset.openTf);
-      if (openTf && [10, 60, 240, 24].includes(openTf)) {
-        state.tf = openTf;
-        try { safeStorage.set('ss_tf', String(state.tf)); } catch (err) {}
-        if ($('tfGroup')) {
-          $('tfGroup').querySelectorAll('.pill').forEach(p => {
-            p.classList.toggle('active', Number(p.dataset.tf) === state.tf);
-          });
-        }
-      }
-    }, true);
-  }
-})();
-$('scannerResults').addEventListener('click', e => {
-  const card = e.target.closest('[data-open-secid]');
-  if (!card) return;
-  state.ticker = card.dataset.openSecid;
-  state.board = card.dataset.openBoard;
-  switchView('chart');
+  switchView('consensus');
   loadActiveTicker();
 });
 
