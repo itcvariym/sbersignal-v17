@@ -1052,6 +1052,14 @@
   .ai-list { color: #B8C0CC !important; }
   .pts-hint { color: #848E9C !important; }
 
+  /* Consensus Card Styles */
+  #consensusBadge { font-size: 14px !important; font-weight: 800 !important; padding: 5px 12px !important; border-radius: 8px !important; letter-spacing: 0.4px !important; }
+  #consensusConfVal { font-size: 14px !important; font-weight: 700 !important; color: var(--text-main) !important; }
+  #consensusLockTag { font-size: 10.5px !important; color: #94a3b8 !important; margin-bottom: 8px !important; display: flex !important; align-items: center !important; gap: 5px !important; }
+  #consensusReason { font-size: 12.5px !important; line-height: 1.45 !important; color: #cbd5e1 !important; margin-bottom: 10px !important; }
+  #consensusFilters .flt-chip { font-size: 10.5px !important; font-weight: 600 !important; padding: 3px 7px !important; border-radius: 6px !important; }
+  #consensusSources .ind-chip { font-size: 11px !important; padding: 4px 7px !important; border-radius: 6px !important; }
+
   /* Monospace for all numbers, prices, percentages */
   .price-main, .price-chg, .level-val, .pts-val, .bt-val,
   .conf-val, .fc-dir, #hdrPrice, #hdrChange, #imoexVal, #imoexBadge,
@@ -1225,6 +1233,33 @@
             <button class="btn-primary" id="runAiBtn">🤖 ИИ-новости</button>
             <button class="btn-secondary" id="runBacktestBtn" title="Тест на истории">📊</button>
             <button class="btn-secondary" id="favCurrentBtn" title="В избранное">★</button>
+          </div>
+        </div>
+
+        <!-- UNIFIED CONSENSUS CARD — Single Source of Truth -->
+        <div class="signal-card" id="consensusCard" style="border-color: rgba(41, 98, 255, 0.6); background: linear-gradient(180deg, rgba(41,98,255,0.08) 0%, var(--bg-card) 100%);">
+          <div class="signal-top">
+            <span class="verdict-badge" id="consensusBadge" style="background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(41,98,255,0.4);">ФОРМИРУЕТСЯ...</span>
+            <div class="conf-box">
+              Уверенность
+              <div class="conf-val" id="consensusConfVal">—%</div>
+            </div>
+          </div>
+          <div class="lock-tag" id="consensusLockTag">🔐 Единое решение: Теханализ + Прогноз (12 бар) + ИИ-новости + Мульти-ТФ сканер</div>
+          <div class="signal-reason" id="consensusReason">Собираем данные со всех источников для формирования консенсуса...</div>
+
+          <div class="filters-grid" id="consensusFilters"></div>
+
+          <div class="ind-row" id="consensusSources">
+            <span class="ind-chip" style="background: var(--blue-bg); border-color: rgba(41,98,255,0.4); color: var(--blue);">📊 Теханализ: <b id="srcTech">—</b></span>
+            <span class="ind-chip" style="background: var(--gold-bg); border-color: rgba(240,185,11,0.4); color: var(--gold);">📈 Траектория: <b id="srcForecast">—</b></span>
+            <span class="ind-chip" style="background: rgba(168,85,247,0.12); border-color: rgba(168,85,247,0.4); color: #c084fc;">🤖 ИИ-новости: <b id="srcAi">—</b></span>
+            <span class="ind-chip" style="background: rgba(240,185,11,0.12); border-color: rgba(240,185,11,0.4); color: var(--gold);">⚡ Сканер: <b id="srcScanner">—</b></span>
+          </div>
+
+          <div class="action-row">
+            <button class="btn-primary" id="refreshConsensusBtn" style="background: var(--blue);">🔄 Обновить консенсус</button>
+            <button class="btn-secondary" id="showConsensusDetailsBtn">📋 Детали голосования</button>
           </div>
         </div>
 
@@ -2284,6 +2319,103 @@ function analyzeCandles(candles, latchKey = null, livePrice = null, htfInfo = nu
   }
 
   return resultObj;
+}
+
+// === UNIFIED CONSENSUS ENGINE v1.0 — Single Source of Truth ===
+// Combines: Technical Analysis + 12-bar Forecast Trajectory + AI News Sentiment + Multi-TF Scanner
+function buildUnifiedConsensus(techSignal, forecast, aiMeta, scannerSignals, ticker) {
+  // If no tech signal, can't build consensus
+  if (!techSignal) return { verdict: 'HOLD', label: 'НЕТ ДАННЫХ', cls: 'hold', confidence: 0, reason: 'Нет технических данных', components: {} };
+
+  const components = {
+    tech: { verdict: techSignal.verdict, score: techSignal.score, weight: 0.40 },
+    forecast: { verdict: forecast?.direction || 'FLAT', weight: 0.25 },
+    ai: { verdict: aiMeta?.dir || 'FLAT', sentiment: aiMeta?.sent || 0, weight: 0.20 },
+    scanner: { verdict: 'FLAT', weight: 0.15 }
+  };
+
+  // Map forecast direction to verdict
+  const forecastVerdict = forecast?.direction === 'UP' ? 'BUY' : (forecast?.direction === 'DOWN' ? 'SELL' : 'HOLD');
+  components.forecast.verdict = forecastVerdict;
+
+  // Map AI direction to verdict
+  const aiVerdict = aiMeta?.dir === 'UP' ? 'BUY' : (aiMeta?.dir === 'DOWN' ? 'SELL' : 'HOLD');
+  components.ai.verdict = aiVerdict;
+
+  // Aggregate scanner signals for this ticker across timeframes
+  if (scannerSignals && scannerSignals.length) {
+    const relevant = scannerSignals.filter(s => s.secid === ticker);
+    if (relevant.length) {
+      const buyCount = relevant.filter(s => s.sig.verdict === 'BUY').length;
+      const sellCount = relevant.filter(s => s.sig.verdict === 'SELL').length;
+      const holdCount = relevant.filter(s => s.sig.verdict === 'HOLD').length;
+      if (buyCount > sellCount && buyCount > holdCount) components.scanner.verdict = 'BUY';
+      else if (sellCount > buyCount && sellCount > holdCount) components.scanner.verdict = 'SELL';
+      else components.scanner.verdict = 'HOLD';
+      components.scanner.detail = `Сканер: ${buyCount}Покупка / ${sellCount}Продажа / ${holdCount}Держи из ${relevant.length} ТФ`;
+    }
+  }
+
+  // Weighted voting
+  const weights = { BUY: 0, SELL: 0, HOLD: 0 };
+  Object.entries(components).forEach(([key, comp]) => {
+    if (comp.verdict) weights[comp.verdict] += comp.weight;
+  });
+
+  // Determine consensus
+  let finalVerdict = 'HOLD';
+  let maxWeight = weights.HOLD;
+  if (weights.BUY > maxWeight) { finalVerdict = 'BUY'; maxWeight = weights.BUY; }
+  if (weights.SELL > maxWeight) { finalVerdict = 'SELL'; maxWeight = weights.SELL; }
+
+  // Confidence = max weight * 100, adjusted by agreement
+  const agreeing = Object.values(components).filter(c => c.verdict === finalVerdict).length;
+  const total = Object.keys(components).length;
+  const agreementBonus = (agreeing / total) * 15; // up to +15% for full agreement
+  let confidence = Math.round(maxWeight * 100 + agreementBonus);
+  confidence = Math.min(95, Math.max(40, confidence));
+
+  // Build detailed reason
+  const reasons = [];
+  if (components.tech.verdict !== 'HOLD') reasons.push(`Теханализ: ${components.tech.verdict} (счёт ${components.tech.score.toFixed(1)})`);
+  if (components.forecast.verdict !== 'HOLD') reasons.push(`Траектория: ${components.forecast.verdict} (${forecast?.dirLabel || ''})`);
+  if (components.ai.verdict !== 'HOLD') reasons.push(`ИИ-новости: ${components.ai.verdict} (${components.ai.sentiment > 0 ? '+' : ''}${components.ai.sentiment}/10)`);
+  if (components.scanner.detail) reasons.push(components.scanner.detail);
+
+  let reason = reasons.join(' | ') || 'Все источники нейтральны — ждём импульса.';
+
+  // Conflict detection: if strong disagreement, downgrade to HOLD with warning
+  const buySources = Object.values(components).filter(c => c.verdict === 'BUY').length;
+  const sellSources = Object.values(components).filter(c => c.verdict === 'SELL').length;
+  let conflictNote = '';
+  if (buySources >= 2 && sellSources >= 2) {
+    finalVerdict = 'HOLD';
+    confidence = Math.min(55, confidence);
+    conflictNote = '⚠️ КРИТИЧЕСКИЙ РАСХОЖДЕНИЕ: источники противоречат друг другу — не входите, ждите консенсуса. ';
+  } else if ((finalVerdict === 'BUY' && sellSources >= 2) || (finalVerdict === 'SELL' && buySources >= 2)) {
+    finalVerdict = 'HOLD';
+    confidence = Math.min(60, confidence);
+    conflictNote = `⚠️ Противоречие: ${finalVerdict === 'BUY' ? 'продавцы' : 'покупатели'} сильны у других источников — решение отложено. `;
+  }
+
+  // Labels
+  const labels = {
+    BUY: '✅ ПОКУПАТЬ',
+    SELL: '🔴 ПРОДАВАТЬ',
+    HOLD: '⏸ ДЕРЖАТЬ / ЖДАТЬ'
+  };
+  const clses = { BUY: 'buy', SELL: 'sell', HOLD: 'hold' };
+
+  return {
+    verdict: finalVerdict,
+    label: labels[finalVerdict],
+    cls: clses[finalVerdict],
+    confidence,
+    reason: conflictNote + reason,
+    components,
+    weights,
+    hasConflict: Boolean(conflictNote)
+  };
 }
 
 
@@ -3758,6 +3890,9 @@ function renderSignalCard() {
     <span class="ind-chip">Объём: <b>${s.volRatio.toFixed(1)}x</b></span>
   `;
 
+  // === RENDER UNIFIED CONSENSUS CARD ===
+  renderConsensusCard(s);
+
   renderOptimalPointsCard();
   renderPositionCalc();
   $('hdrPrice').textContent = fmtPrice(s.price) + ' ₽';
@@ -3765,6 +3900,46 @@ function renderSignalCard() {
   const timeStr = state.liveQuote?.time ? ` · ${state.liveQuote.time.slice(0,5)}` : '';
   const dotCls = state.netStatus === 'online' ? '' : (state.netStatus === 'cached' ? 'cached' : 'offline');
   $('hdrChange').innerHTML = `<span class="status-dot ${dotCls}"></span><span class="${chgPct >= 0 ? 'up' : 'down'}">${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%</span>${timeStr}`;
+}
+
+function renderConsensusCard(techSignal) {
+  const forecast = techSignal.forecast || calcPriceForecast(state.candles, techSignal, state.tf, state.ticker);
+  const aiMeta = techSignal.aiMeta || getAiSignalMeta(state.ticker);
+  const consensus = buildUnifiedConsensus(techSignal, forecast, aiMeta, lastScannerResults, state.ticker);
+
+  // Update consensus card styling based on verdict
+  const card = $('consensusCard');
+  card.className = 'signal-card ' + consensus.cls;
+
+  const badge = $('consensusBadge');
+  badge.className = 'verdict-badge ' + consensus.cls;
+  badge.textContent = consensus.label;
+
+  $('consensusConfVal').textContent = consensus.confidence + '%';
+  $('consensusLockTag').textContent = `🔐 Единое решение: Теханализ (${techSignal.verdict}) + Траектория (${forecast?.direction || 'FLAT'}) + ИИ-новости (${aiMeta?.dir || 'FLAT'}) + Сканер (${consensus.components.scanner.verdict})`;
+  $('consensusReason').textContent = consensus.reason;
+
+  // Component filters
+  const compFilters = [
+    { name: `Теханализ: ${techSignal.verdict} (${techSignal.score.toFixed(1)})`, status: techSignal.verdict === consensus.verdict ? 'ok' : (techSignal.verdict === 'HOLD' ? 'warn' : 'bad') },
+    { name: `Траектория: ${forecast?.direction || 'FLAT'}`, status: consensus.components.forecast.verdict === consensus.verdict ? 'ok' : (consensus.components.forecast.verdict === 'HOLD' ? 'warn' : 'bad') },
+    { name: `ИИ-новости: ${aiMeta?.verdict || 'НЕТ ДАННЫХ'} (${aiMeta?.sent || 0}/10)`, status: consensus.components.ai.verdict === consensus.verdict ? 'ok' : (consensus.components.ai.verdict === 'HOLD' ? 'warn' : 'bad') },
+    { name: consensus.components.scanner.detail || 'Сканер: нет данных', status: consensus.components.scanner.verdict === consensus.verdict ? 'ok' : (consensus.components.scanner.verdict === 'HOLD' ? 'warn' : 'bad') }
+  ];
+  $('consensusFilters').innerHTML = compFilters.map(f => {
+    const ico = f.status === 'ok' ? '✓' : (f.status === 'bad' ? '✕' : '•');
+    return `<span class="flt-chip ${f.status}">${ico} ${f.name}</span>`;
+  }).join('');
+
+  // Source badges
+  $('srcTech').textContent = techSignal.verdict;
+  $('srcTech').className = techSignal.verdict === 'BUY' ? 'up' : (techSignal.verdict === 'SELL' ? 'down' : 'neutral');
+  $('srcForecast').textContent = forecast?.direction || 'FLAT';
+  $('srcForecast').className = forecast?.direction === 'UP' ? 'up' : (forecast?.direction === 'DOWN' ? 'down' : 'neutral');
+  $('srcAi').textContent = aiMeta?.dir || 'FLAT';
+  $('srcAi').className = aiMeta?.dir === 'UP' ? 'up' : (aiMeta?.dir === 'DOWN' ? 'down' : 'neutral');
+  $('srcScanner').textContent = consensus.components.scanner.verdict;
+  $('srcScanner').className = consensus.components.scanner.verdict === 'BUY' ? 'up' : (consensus.components.scanner.verdict === 'SELL' ? 'down' : 'neutral');
 }
 
 async function loadActiveTicker() {
@@ -4264,6 +4439,49 @@ $('closeBtBtn').addEventListener('click', () => {
   $('backtestCard').style.display = 'none';
   state.btMarkers = [];
   drawChart();
+});
+
+// Consensus Card Event Handlers
+$('refreshConsensusBtn').addEventListener('click', () => {
+  if (state.signal && state.candles.length) {
+    state.signal = analyzeCandles(state.candles, `${state.ticker}_${state.tf}`, state.liveQuote?.price || null, state.htfInfo, state.ticker);
+    renderSignalCard();
+    drawChart(false);
+    showToast('Консенсус обновлён');
+  }
+});
+
+$('showConsensusDetailsBtn').addEventListener('click', () => {
+  if (!state.signal) return showToast('Нет данных для деталей');
+  const forecast = state.signal.forecast || calcPriceForecast(state.candles, state.signal, state.tf, state.ticker);
+  const aiMeta = state.signal.aiMeta || getAiSignalMeta(state.ticker);
+  const consensus = buildUnifiedConsensus(state.signal, forecast, aiMeta, lastScannerResults, state.ticker);
+
+  const details = `
+<b>Детали голосования (всего вес = 100%):</b><br><br>
+<b>📊 Теханализ (40%):</b> ${consensus.components.tech.verdict} — счёт ${consensus.components.tech.score.toFixed(1)}<br>
+  ${state.signal.reason}<br><br>
+<b>📈 Траектория 12 бар (25%):</b> ${consensus.components.forecast.verdict} — ${forecast?.dirLabel || 'FLAT'}<br>
+  Ожидаемая цена: ${forecast ? fmtPrice(forecast.endPrice) : '—'} ₽ (коридор ${forecast ? fmtPrice(forecast.endLower) : '—'} – ${forecast ? fmtPrice(forecast.endUpper) : '—'} ₽)<br>
+  ${forecast?.usedAi ? `✅ Учтён ИИ-фон (${forecast.aiSent > 0 ? '+' : ''}${forecast.aiSent}/10)` : '⏳ ИИ-фон не загружен'}<br><br>
+<b>🤖 ИИ-новости (20%):</b> ${consensus.components.ai.verdict} — фон ${consensus.components.ai.sentiment > 0 ? '+' : ''}${consensus.components.ai.sentiment}/10<br>
+  Вердикт: ${aiMeta?.verdict || 'НЕТ ДАННЫХ'}<br><br>
+<b>⚡ Мульти-ТФ Сканер (15%):</b> ${consensus.components.scanner.verdict}<br>
+  ${consensus.components.scanner.detail || 'Нет данных сканера'}<br><br>
+<b>⚖️ ИТОГОВЫЕ ВЕСА:</b><br>
+  ПОКУПАТЬ: ${(consensus.weights.BUY * 100).toFixed(0)}% | ПРОДАВАТЬ: ${(consensus.weights.SELL * 100).toFixed(0)}% | ДЕРЖАТЬ: ${(consensus.weights.HOLD * 100).toFixed(0)}%<br><br>
+<b>РЕШЕНИЕ:</b> ${consensus.label} (уверенность ${consensus.confidence}%)
+  ${consensus.hasConflict ? '<br><span style="color:#ff8a80;">⚠️ Обнаружен конфликт источников — решение консервативное</span>' : ''}
+  `;
+
+  showToast('Детали консенсуса показаны выше');
+  // Show as a temporary overlay or in aiBody
+  const aiBody = $('aiBody');
+  if (aiBody) {
+    const oldHtml = aiBody.innerHTML;
+    aiBody.innerHTML = `<div class="ai-forecast" style="font-size:12px;line-height:1.5;max-height:300px;overflow:auto;">${details}</div>`;
+    setTimeout(() => { aiBody.innerHTML = oldHtml; }, 15000);
+  }
 });
 
 $('toggleEmaBtn').addEventListener('click', () => {
