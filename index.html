@@ -1233,78 +1233,89 @@
         </div>
       </div>
 
-      <!-- Expandable Detail Sections -->
-      <div class="section" style="padding-top:6px;">
-
-        <!-- Multi-TF Detail -->
-        <details class="card" id="mtfDetailCard" style="margin-bottom:8px;">
-          <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
-            <span>📊 Детальный разбор по таймфреймам</span>
-            <span id="mtfDetailBadge" class="verdict-badge hold" style="font-size:11px;padding:2px 8px;">—</span>
-          </summary>
-          <div class="hint-text" id="mtfDetailContent" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">Расчёт...</div>
-        </details>
-
-        <!-- Forecast Trajectory Detail -->
-        <details class="card" id="forecastDetailCard" style="margin-bottom:8px;">
-          <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
-            <span>📈 Прогноз траектории (12 бар)</span>
-            <span id="forecastDetailBadge" class="verdict-badge hold" style="font-size:11px;padding:2px 8px;">—</span>
-          </summary>
-          <div class="hint-text" id="forecastDetailContent" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">Ожидание данных...</div>
-        </details>
-
-        <!-- AI News Detail -->
-        <details class="card" id="aiDetailCard" style="margin-bottom:8px;">
-          <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
-            <span>🤖 ИИ-анализ новостей (Gemini)</span>
-            <div style="display:flex;gap:5px;align-items:center;">
-              <span id="aiDetailBadge" class="ai-sent neu" style="font-size:11px;padding:2px 8px;">—</span>
-              <button class="mini-btn on" id="toggleAutoAiBtn" title="Автоматически загружать ИИ-новости">⚡ Авто-ИИ: ВКЛ</button>
-              <button class="mini-btn" id="aiForceBtn" title="Принудительно обновить">↻ Свежие</button>
+      <!-- Unified Analysis & Verdict Window - Single consolidated view combining MTF + Points + AI -->
+      <details class="card" id="unifiedAnalysisCard" style="margin-bottom:8px;" open>
+        <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
+          <span style="font-size:13.5px;font-weight:800;">🎯 Объединённый анализ: ТФ + Точки + ИИ</span>
+          <span id="unifiedAnalysisBadge" class="verdict-badge hold" style="font-size:12px;padding:4px 12px;">—</span>
+        </summary>
+        <div id="unifiedAnalysisContent" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+          
+          <!-- Source 1: Multi-TF Technical Analysis -->
+          <div style="margin-bottom:12px;padding:10px;background:rgba(41,98,255,0.08);border:1px solid rgba(41,98,255,0.2);border-radius:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span style="font-weight:700;color:var(--blue);font-size:12px;">📊 1. Мульти-ТФ технический анализ</span>
+              <span id="srcTfBadge" class="verdict-badge hold" style="font-size:10px;padding:2px 8px;">—</span>
             </div>
-          </summary>
-          <div id="aiDetailContent" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
-            <div class="hint-text">Нажмите «🤖 ИИ-новости» в главной карточке или включите Авто-ИИ.</div>
+            <div id="srcTfContent" style="font-size:11px;color:var(--text-muted);">Загрузка...</div>
           </div>
-        </details>
 
-        <!-- Entry/Exit Points Detail -->
-        <details class="pts-card" id="pointsDetailCard" style="margin-bottom:8px;">
-          <summary class="pts-header" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
-            <span style="font-size:13.5px;font-weight:800;">🎯 Точки входа и продажи</span>
-            <span class="pts-status wait" id="ptsDetailStatus">Расчёт...</span>
-          </summary>
-          <div class="fc-strip" id="fcDetailStrip" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
-            <div class="fc-row">
-              <span style="font-weight:700;color:var(--gold);">📈 Прогноз траектории (12 свечей)</span>
-              <span id="fcDetailDir" style="font-weight:800;font-size:11.5px;">—</span>
+          <!-- Source 2: Entry/Exit Points -->
+          <div style="margin-bottom:12px;padding:10px;background:rgba(240,185,11,0.08);border:1px solid rgba(240,185,11,0.2);border-radius:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span style="font-weight:700;color:var(--gold);font-size:12px;">🎯 2. Точки входа и продажи</span>
+              <span id="srcPointsBadge" class="pts-status wait" style="font-size:10px;padding:2px 8px;">—</span>
             </div>
-            <div class="fc-meta" id="fcDetailMeta">Ожидание данных...</div>
+            <div class="pts-grid" id="srcPointsGrid" style="margin-top:6px;">
+              <div class="pts-box"><div class="pts-lbl">Вход (зона)</div><div class="pts-val up" id="srcPtsEntry">—</div><div class="pts-sub" id="srcPtsEntrySub">—</div></div>
+              <div class="pts-box"><div class="pts-lbl">Стоп-лосс</div><div class="pts-val down" id="srcPtsStop">—</div><div class="pts-sub" id="srcPtsStopSub">—</div></div>
+              <div class="pts-box"><div class="pts-lbl">Продажа 1</div><div class="pts-val up" id="srcPtsSell1">—</div><div class="pts-sub" id="srcPtsSell1Sub">—</div></div>
+              <div class="pts-box"><div class="pts-lbl">Продажа 2</div><div class="pts-val" style="color:var(--green-bright);" id="srcPtsSell2">—</div><div class="pts-sub" id="srcPtsSell2Sub">—</div></div>
+            </div>
+            <div id="srcPointsHint" style="margin-top:6px;font-size:10px;color:var(--text-muted);">—</div>
           </div>
-          <div class="pts-grid" id="ptsDetailGrid" style="margin-top:8px;">
-            <div class="pts-box"><div class="pts-lbl">Вход (зона)</div><div class="pts-val up" id="ptsDetailEntry">—</div><div class="pts-sub" id="ptsDetailEntrySub">—</div></div>
-            <div class="pts-box"><div class="pts-lbl">Стоп-лосс</div><div class="pts-val down" id="ptsDetailStop">—</div><div class="pts-sub" id="ptsDetailStopSub">—</div></div>
-            <div class="pts-box"><div class="pts-lbl">Продажа 1</div><div class="pts-val up" id="ptsDetailSell1">—</div><div class="pts-sub" id="ptsDetailSell1Sub">—</div></div>
-            <div class="pts-box"><div class="pts-lbl">Продажа 2</div><div class="pts-val" style="color:var(--green-bright);" id="ptsDetailSell2">—</div><div class="pts-sub" id="ptsDetailSell2Sub">—</div></div>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
-            <div class="hint-text" id="ptsDetailHint" style="flex:1;">—</div>
-            <button class="mini-btn" id="applyPtsBtn" style="color:var(--green-bright);border-color:rgba(38,166,154,0.5);white-space:nowrap;">В сделку →</button>
-          </div>
-        </details>
 
-        <!-- Backtest Detail -->
-        <details class="card" id="backtestDetailCard" style="margin-bottom:8px;">
-          <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
-            <span>📊 Бэктест на истории</span>
-            <button class="mini-btn" id="runBacktestBtn" title="Тест на истории">▶ Запустить</button>
-          </summary>
-          <div class="hint-text" id="backtestDetailContent" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">Нажмите «Запустить» для проверки стратегии на реальных закрытых свечах.</div>
-          <div class="bt-grid" id="backtestDetailGrid" style="margin-top:8px;"></div>
-        </details>
+          <!-- Source 3: AI News (Gemini) -->
+          <div style="margin-bottom:12px;padding:10px;background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.2);border-radius:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span style="font-weight:700;color:#c084fc;font-size:12px;">🤖 3. ИИ-анализ новостей (Gemini)</span>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <span id="srcAiBadge" class="ai-sent neu" style="font-size:10px;padding:2px 8px;">—</span>
+                <button class="mini-btn" id="aiForceBtnUnified" title="Принудительно обновить ИИ" style="font-size:10px;padding:2px 8px;">↻</button>
+              </div>
+            </div>
+            <div id="srcAiContent" style="font-size:11px;color:var(--text-muted);">Нажмите «🤖 ИИ-новости» в главной карточке для загрузки.</div>
+          </div>
 
-      </div>
+          <!-- Forecast Trajectory (shared between Points & AI) -->
+          <div style="margin-bottom:12px;padding:10px;background:rgba(240,185,11,0.06);border:1px dashed rgba(240,185,11,0.3);border-radius:8px;">
+            <div style="font-weight:700;color:var(--gold);font-size:11px;margin-bottom:4px;">📈 Прогноз траектории (12 бар)</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;font-size:11px;">
+              <span id="srcFcDir" style="font-weight:800;">—</span>
+              <span id="srcFcMeta" style="color:var(--text-muted);">—</span>
+            </div>
+          </div>
+
+          <!-- FINAL VERDICT SYNTHESIS -->
+          <div style="padding:12px;background:linear-gradient(180deg,rgba(41,98,255,0.12) 0%,var(--bg-card) 100%);border:1px solid rgba(41,98,255,0.4);border-radius:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+              <span style="font-size:12px;font-weight:700;color:var(--gold);">⚖️ Итоговый вердикт (синтез 3 источников)</span>
+              <span id="finalVerdictBadge" class="verdict-badge" style="font-size:14px;padding:6px 14px;border-radius:8px;background:var(--blue-bg);color:var(--blue);border:1px solid rgba(41,98,255,0.4);font-weight:800;">АНАЛИЗ...</span>
+            </div>
+            <div id="finalVerdictReason" style="font-size:12px;line-height:1.5;color:#cbd5e1;margin-bottom:8px;">Собираем данные по 3 источникам...</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border);font-size:10.5px;color:var(--text-muted);">
+              <span id="finalVerdictLock">🔐 Веса: ТФ-анализ 40% + Точки входа 25% + ИИ-новости 20% + Траектория 15%</span>
+              <span id="finalVerdictTf" style="white-space:nowrap;">Рекомендуемый ТФ: —</span>
+            </div>
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-primary green" id="quickBuyFromUnified" style="flex:1;min-width:120px;">+ Я купил</button>
+              <button class="btn-primary" id="refreshUnifiedFromAnalysis" style="background:var(--blue);flex:1;min-width:120px;">🔄 Обновить всё</button>
+              <button class="btn-secondary" id="applyPtsFromUnified" style="color:var(--green-bright);border-color:rgba(38,166,154,0.5);white-space:nowrap;">В сделку →</button>
+            </div>
+          </div>
+
+        </div>
+      </details>
+
+      <!-- Backtest Detail (kept separate as utility) -->
+      <details class="card" id="backtestDetailCard" style="margin-bottom:8px;">
+        <summary class="card-title" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
+          <span>📊 Бэктест на истории</span>
+          <button class="mini-btn" id="runBacktestBtn" title="Тест на истории">▶ Запустить</button>
+        </summary>
+        <div class="hint-text" id="backtestDetailContent" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">Нажмите «Запустить» для проверки стратегии на реальных закрытых свечах.</div>
+        <div class="bt-grid" id="backtestDetailGrid" style="margin-top:8px;"></div>
+      </details>
 
       <!-- PORTFOLIO SECTION - Integrated in unified view -->
       <div class="signal-card" id="portfolioSection" style="margin-top:12px;margin-bottom:8px;border-color:rgba(240,185,11,0.5);background:linear-gradient(180deg,rgba(240,185,11,0.08) 0%,var(--bg-card) 100%);">
@@ -4279,11 +4290,8 @@ function renderUnifiedVerdict() {
   // Unified Consensus Card - Single Window with Final Decision
   renderUnifiedConsensusCard();
   
-  // Detail cards
-  renderMtDetailCard();
-  renderForecastDetailUnified();
-  renderAiDetailUnified();
-  renderPointsDetailUnified();
+  // Detail cards - Unified Analysis Window
+  renderUnifiedAnalysisWindow();
 }
 
 // Unified Consensus Card - Single Window with Final Decision
@@ -4351,7 +4359,161 @@ function renderUnifiedConsensusCard() {
   }
 }
 
-// MTF Detail Card
+// Unified Analysis Window - Single consolidated view combining MTF + Points + AI + Final Verdict
+function renderUnifiedAnalysisWindow() {
+  // Source 1: Multi-TF Technical Analysis
+  const srcTfBadge = $('srcTfBadge');
+  const srcTfContent = $('srcTfContent');
+  if (srcTfBadge && srcTfContent) {
+    let html = '';
+    let overallTfVerdict = 'HOLD';
+    let buyCount = 0, sellCount = 0, holdCount = 0;
+    state.tfResults?.forEach(r => {
+      if (r.ok && r.signal) {
+        const s = r.signal;
+        const cls = s.verdict === 'BUY' ? 'up' : s.verdict === 'SELL' ? 'down' : 'neutral';
+        const label = s.verdict === 'BUY' ? 'ПОКУПАТЬ' : s.verdict === 'SELL' ? 'ПРОДАВАТЬ' : 'ДЕРЖАТЬ';
+        if (s.verdict === 'BUY') buyCount++;
+        else if (s.verdict === 'SELL') sellCount++;
+        else holdCount++;
+        const op = s.optimal;
+        html += `<div style="margin:6px 0;padding:6px;background:var(--bg-panel);border-radius:6px;border:1px solid var(--border);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;"><b>${r.label} (вес ${Math.round(r.weight*100)}%)</b><span class="verdict-badge ${cls}" style="font-size:9px;padding:2px 6px;">${label} ${s.confidence}%</span></div><div style="font-size:10px;color:var(--text-muted);margin-bottom:3px;">RSI: ${s.rsi.toFixed(1)} | ADX: ${(s.adx||0).toFixed(1)} | MACD: ${s.macdHist>=0?'+':''}${s.macdHist.toFixed(2)} | Объём: ${s.volRatio.toFixed(1)}x</div><div style="font-size:10px;margin-bottom:3px;">${s.reason.substring(0, 180)}</div>${op ? `<div style="font-size:10px;color:var(--gold);">Вход: ${fmtPrice(op.entryLow)}–${fmtPrice(op.entryHigh)} | Цель: ${fmtPrice(op.sell1)} | Стоп: ${fmtPrice(op.stop)} | R:R 1:${op.rr1.toFixed(1)}</div>` : ''}</div>`;
+      } else {
+        html += `<div style="margin:6px 0;padding:6px;background:var(--bg-panel);border-radius:6px;border:1px solid var(--border);color:var(--text-muted);font-size:10px;">${r.label}: ${r.error || 'недостаточно данных'}</div>`;
+      }
+    });
+    srcTfContent.innerHTML = html || 'Нет данных по таймфреймам';
+    if (buyCount > sellCount && buyCount > holdCount) overallTfVerdict = 'BUY';
+    else if (sellCount > buyCount && sellCount > holdCount) overallTfVerdict = 'SELL';
+    else overallTfVerdict = 'HOLD';
+    const cls = overallTfVerdict === 'BUY' ? 'buy' : overallTfVerdict === 'SELL' ? 'sell' : 'hold';
+    const label = overallTfVerdict === 'BUY' ? 'ПОКУПАТЬ' : overallTfVerdict === 'SELL' ? 'ПРОДАВАТЬ' : 'ДЕРЖАТЬ';
+    srcTfBadge.className = 'verdict-badge ' + cls;
+    srcTfBadge.textContent = label;
+  }
+
+  // Source 2: Entry/Exit Points
+  const primarySignal = state.tfResults?.find(r => r.label === '1Д')?.signal;
+  const op = primarySignal?.optimal;
+  const s = primarySignal;
+  const srcPointsBadge = $('srcPointsBadge');
+  const srcPtsEntry = $('srcPtsEntry');
+  const srcPtsEntrySub = $('srcPtsEntrySub');
+  const srcPtsStop = $('srcPtsStop');
+  const srcPtsStopSub = $('srcPtsStopSub');
+  const srcPtsSell1 = $('srcPtsSell1');
+  const srcPtsSell1Sub = $('srcPtsSell1Sub');
+  const srcPtsSell2 = $('srcPtsSell2');
+  const srcPtsSell2Sub = $('srcPtsSell2Sub');
+  const srcPointsHint = $('srcPointsHint');
+  if (srcPointsBadge) {
+    if (op?.inEntryZone) { srcPointsBadge.className = 'pts-status in'; srcPointsBadge.textContent = '🟢 В ЗОНЕ ВХОДА'; }
+    else if (op?.belowZone) { srcPointsBadge.className = 'pts-status warn'; srcPointsBadge.textContent = '⚠️ НИЖЕ ПОДДЕРЖКИ'; }
+    else { srcPointsBadge.className = 'pts-status wait'; srcPointsBadge.textContent = op ? `⏳ Ждать откат ${op.distToEntryPct.toFixed(1)}%` : 'Расчёт...'; }
+  }
+  if (op) {
+    if (srcPtsEntry) srcPtsEntry.textContent = `${fmtPrice(op.entryLow)} – ${fmtPrice(op.entryHigh)} ₽`;
+    if (srcPtsEntrySub) srcPtsEntrySub.textContent = op.inEntryZone ? `Текущая ${fmtPrice(s?.price)} ₽ — выгодная точка` : (op.belowZone ? 'Ждём возврата выше поддержки' : `Ориентир: ~${fmtPrice(op.entryMid)} ₽`);
+    if (srcPtsSell1) srcPtsSell1.textContent = `${fmtPrice(op.sell1)} ₽`;
+    if (srcPtsSell1Sub) srcPtsSell1Sub.textContent = `+${op.tp1NetPct.toFixed(2)}% · R:R 1:${op.rr1.toFixed(1)}`;
+    if (srcPtsSell2) srcPtsSell2.textContent = `${fmtPrice(op.sell2)} ₽`;
+    if (srcPtsSell2Sub) srcPtsSell2Sub.textContent = `+${op.tp2NetPct.toFixed(2)}% · R:R 1:${op.rr2.toFixed(1)}`;
+    if (srcPtsStop) srcPtsStop.textContent = `${fmtPrice(op.stop)} ₽`;
+    if (srcPtsStopSub) srcPtsStopSub.textContent = `Риск ${op.stopPct.toFixed(1)}%`;
+    if (srcPointsHint) srcPointsHint.textContent = op.inEntryZone ? 'Цена в зоне покупки. Цели строго выше безубытка.' : 'Ждите отката к синей линии «Вход» на графике.';
+  }
+
+  // Source 3: AI News (Gemini)
+  const srcAiBadge = $('srcAiBadge');
+  const srcAiContent = $('srcAiContent');
+  if (srcAiBadge && srcAiContent) {
+    const cached = getValidAiCache(state.ticker);
+    if (cached) {
+      const sent = cached.sentiment || 0;
+      srcAiBadge.className = 'ai-sent ' + (sent >= 2 ? 'pos' : sent <= -2 ? 'neg' : 'neu');
+      srcAiBadge.textContent = `${cached.verdict} (${sent > 0 ? '+' : ''}${sent}/10)`;
+      srcAiContent.innerHTML = renderAiResultHtml(cached);
+    } else if (state.aiInFlight && state.aiInFlight[state.ticker]) {
+      srcAiBadge.className = 'ai-sent neu';
+      srcAiBadge.textContent = 'Загрузка...';
+      srcAiContent.innerHTML = '<div class="hint-text">⏳ Загружаем ИИ-новости...</div>';
+    } else {
+      srcAiBadge.className = 'ai-sent neu';
+      srcAiBadge.textContent = 'Нет данных';
+      srcAiContent.innerHTML = '<div class="hint-text">Нажмите «🤖 ИИ-новости» в главной карточке или включите Авто-ИИ для загрузки.</div>';
+    }
+  }
+
+  // Forecast Trajectory
+  const srcFcDir = $('srcFcDir');
+  const srcFcMeta = $('srcFcMeta');
+  if (srcFcDir && srcFcMeta && state.forecast) {
+    srcFcDir.textContent = state.forecast.dirLabel;
+    srcFcDir.className = state.forecast.direction === 'UP' ? 'up' : state.forecast.direction === 'DOWN' ? 'down' : 'neutral';
+    srcFcMeta.innerHTML = `Ожидаемая: <b>${fmtPrice(state.forecast.endPrice)} ₽</b> · Коридор: ${fmtPrice(state.forecast.endLower)}–${fmtPrice(state.forecast.endUpper)} ₽ ${state.forecast.usedAi ? `· 🤖 ИИ: ${state.forecast.aiSent > 0 ? '+' : ''}${state.forecast.aiSent}/10` : ''}`;
+  }
+
+  // FINAL VERDICT SYNTHESIS - Build consensus from 3 sources
+  const finalVerdictBadge = $('finalVerdictBadge');
+  const finalVerdictReason = $('finalVerdictReason');
+  const finalVerdictLock = $('finalVerdictLock');
+  const finalVerdictTf = $('finalVerdictTf');
+  const unifiedAnalysisBadge = $('unifiedAnalysisBadge');
+  if (finalVerdictBadge && finalVerdictReason) {
+    const sources = {
+      tf: { verdict: overallTfVerdict, weight: 0.40 },
+      points: { verdict: 'HOLD', weight: 0.25 },
+      ai: { verdict: 'FLAT', weight: 0.20 },
+      forecast: { verdict: state.forecast?.direction === 'UP' ? 'BUY' : state.forecast?.direction === 'DOWN' ? 'SELL' : 'HOLD', weight: 0.15 }
+    };
+    const cached = getValidAiCache(state.ticker);
+    if (cached) sources.ai.verdict = cached.verdict === 'BULLISH' ? 'BUY' : cached.verdict === 'BEARISH' ? 'SELL' : 'HOLD';
+    if (op) {
+      if (op.inEntryZone) sources.points.verdict = 'BUY';
+      else if (op.belowZone) sources.points.verdict = 'SELL';
+      else sources.points.verdict = 'HOLD';
+    }
+    const weights = { BUY: 0, SELL: 0, HOLD: 0 };
+    Object.entries(sources).forEach(([key, comp]) => { if (comp.verdict) weights[comp.verdict] += comp.weight; });
+    let finalVerdict = 'HOLD';
+    let maxWeight = weights.HOLD;
+    if (weights.BUY > maxWeight) { finalVerdict = 'BUY'; maxWeight = weights.BUY; }
+    if (weights.SELL > maxWeight) { finalVerdict = 'SELL'; maxWeight = weights.SELL; }
+    const agreeing = Object.values(sources).filter(c => c.verdict === finalVerdict).length;
+    const total = Object.keys(sources).length;
+    const agreementBonus = (agreeing / total) * 15;
+    let confidence = Math.round(maxWeight * 100 + agreementBonus);
+    confidence = Math.min(95, Math.max(40, confidence));
+    const buySources = Object.values(sources).filter(c => c.verdict === 'BUY').length;
+    const sellSources = Object.values(sources).filter(c => c.verdict === 'SELL').length;
+    let conflictNote = '';
+    if (buySources >= 2 && sellSources >= 2) { finalVerdict = 'HOLD'; confidence = Math.min(55, confidence); conflictNote = '⚠️ КРИТИЧЕСКОЕ РАСХОЖДЕНИЕ: источники противоречат — не входите. '; }
+    else if ((finalVerdict === 'BUY' && sellSources >= 2) || (finalVerdict === 'SELL' && buySources >= 2)) { finalVerdict = 'HOLD'; confidence = Math.min(60, confidence); conflictNote = `⚠️ Противоречие: ${finalVerdict === 'BUY' ? 'продавцы' : 'покупатели'} сильны — решение отложено. `; }
+    const reasons = [];
+    if (sources.tf.verdict !== 'HOLD') reasons.push(`ТФ-анализ: ${sources.tf.verdict}`);
+    if (sources.points.verdict !== 'HOLD') reasons.push(`Точки: ${sources.points.verdict}`);
+    if (sources.ai.verdict !== 'HOLD') reasons.push(`ИИ: ${sources.ai.verdict}`);
+    if (sources.forecast.verdict !== 'HOLD') reasons.push(`Траектория: ${sources.forecast.verdict}`);
+    let reason = conflictNote + (reasons.join(' | ') || 'Все источники нейтральны — ждём импульса.');
+    finalVerdictBadge.textContent = finalVerdict === 'BUY' ? '✅ ПОКУПАТЬ' : finalVerdict === 'SELL' ? '❌ ПРОДАВАТЬ' : '⏸ ДЕРЖАТЬ';
+    finalVerdictBadge.className = 'verdict-badge ' + (finalVerdict === 'BUY' ? 'buy' : finalVerdict === 'SELL' ? 'sell' : 'hold');
+    if (finalVerdict === 'BUY') { finalVerdictBadge.style.background = 'var(--green-bg)'; finalVerdictBadge.style.color = 'var(--green-bright)'; finalVerdictBadge.style.borderColor = 'rgba(0,230,118,0.4)'; }
+    else if (finalVerdict === 'SELL') { finalVerdictBadge.style.background = 'var(--red-bg)'; finalVerdictBadge.style.color = 'var(--red-bright)'; finalVerdictBadge.style.borderColor = 'rgba(255,59,105,0.4)'; }
+    else { finalVerdictBadge.style.background = 'var(--blue-bg)'; finalVerdictBadge.style.color = 'var(--blue)'; finalVerdictBadge.style.borderColor = 'rgba(41,98,255,0.4)'; }
+    finalVerdictReason.textContent = reason + ` (уверенность ${confidence}%)`;
+    if (finalVerdictLock) { const parts = []; parts.push(`ТФ-анализ: ${sources.tf.verdict} (${Math.round(sources.tf.weight*100)}%)`); parts.push(`Точки: ${sources.points.verdict} (${Math.round(sources.points.weight*100)}%)`); parts.push(`ИИ: ${sources.ai.verdict} (${Math.round(sources.ai.weight*100)}%)`); parts.push(`Траектория: ${sources.forecast.verdict} (${Math.round(sources.forecast.weight*100)}%)`); finalVerdictLock.innerHTML = '🔐 ' + parts.join(' + '); }
+    let recommendedTf = state.tf; let tfReason = '';
+    if (sources.tf.verdict !== 'HOLD' && sources.tf.weight >= 0.4) { recommendedTf = state.tf; tfReason = 'ТФ-анализ'; }
+    else if (sources.forecast.verdict !== 'HOLD') { recommendedTf = 24; tfReason = 'Траектория 1Д'; }
+    else if (sources.points.verdict !== 'HOLD') { recommendedTf = 240; tfReason = 'Точки входа'; }
+    else if (sources.ai.verdict !== 'HOLD') { recommendedTf = 24; tfReason = 'ИИ-новости'; }
+    const tfLabels = { 10: '10м', 60: '1ч', 240: '4ч', 24: '1Д', 7: '1Н' };
+    if (finalVerdictTf) { finalVerdictTf.textContent = `Рекомендуемый ТФ: ${tfLabels[recommendedTf] || recommendedTf} (${tfReason})`; }
+    if (unifiedAnalysisBadge) { unifiedAnalysisBadge.textContent = finalVerdict === 'BUY' ? 'ПОКУПАТЬ' : finalVerdict === 'SELL' ? 'ПРОДАВАТЬ' : 'ДЕРЖАТЬ'; unifiedAnalysisBadge.className = 'verdict-badge ' + (finalVerdict === 'BUY' ? 'buy' : finalVerdict === 'SELL' ? 'sell' : 'hold'); }
+  }
+}
+
+// MTF Detail Card (kept for backward compatibility)
 function renderMtDetailCard() {
   const content = $('mtfDetailContent');
   const badge = $('mtfDetailBadge');
