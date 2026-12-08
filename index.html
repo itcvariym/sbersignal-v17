@@ -1138,17 +1138,26 @@
     <span id="imoexBadge" style="font-weight:700;">—</span>
   </div>
 
-  <!-- Top Navigation - Single unified view -->
-  <nav class="bottom-nav" style="display:none;">
-    <button class="nav-btn active" data-view="unified">
-      <span class="nav-ico">🎯</span><span>Терминал</span>
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="chart">
+      <span class="nav-ico">📈</span><span>График</span>
+    </button>
+    <button class="nav-btn" data-view="signals">
+      <span class="nav-ico">🎯</span><span>Сигналы</span>
+    </button>
+    <button class="nav-btn" data-view="portfolio">
+      <span class="nav-ico">💼</span><span>Портфель</span>
+    </button>
+    <button class="nav-btn" data-view="settings">
+      <span class="nav-ico">⚙️</span><span>Настройки</span>
     </button>
   </nav>
 
   <!-- Views -->
   <main class="views">
-    <!-- SINGLE UNIFIED VIEW -->
-    <section class="view active" id="view-unified">
+    <!-- CHART VIEW -->
+    <section class="view active" id="view-chart">
       <!-- UNIFIED VERDICT CARD -->
       <div class="signal-card" id="unifiedVerdictCard" style="border-color: rgba(41, 98, 255, 0.6); background: linear-gradient(180deg, rgba(41,98,255,0.10) 0%, var(--bg-card) 100%); margin-bottom: 8px;">
         <div class="signal-top">
@@ -1465,8 +1474,170 @@
           <button class="btn-primary" id="fsBtnBigUnified" style="width:100%;">⛶ На весь экран</button>
         </details>
       </div>
-
     </section>
+
+    <!-- SIGNALS VIEW -->
+    <section class="view" id="view-signals">
+      <div class="signal-card" style="margin-bottom:8px;">
+        <div style="font-size:14px;font-weight:800;color:var(--gold);margin-bottom:10px;">🎯 Мульти-ТФ сканер сигналов</div>
+        <div class="hint-text" id="signalsHint">Нажмите «🔄 Сканировать» для поиска сигналов по MOEX.</div>
+        <div class="action-row" style="margin-top:10px;">
+          <button class="btn-primary" id="scanBtn" style="flex:1;">🔄 Сканировать</button>
+          <button class="btn-secondary" id="scanSettingsBtn">⚙️ Настройки</button>
+        </div>
+        <div id="scanResults" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+      <div class="signal-card" style="margin-bottom:8px;">
+        <div style="font-size:14px;font-weight:800;color:var(--blue);margin-bottom:10px;">📊 ИИ-анализ новостей (Gemini)</div>
+        <div class="hint-text" id="aiNewsHint">Выберите тикер и нажмите загрузку.</div>
+        <div class="form-grid" style="margin-top:8px;gap:8px;">
+          <div class="field" style="flex:1;">
+            <label style="font-size:11px;">Тикер</label>
+            <input class="input" id="aiNewsTicker" value="SBER" style="text-transform:uppercase;padding:8px 10px;font-size:13px;">
+          </div>
+        </div>
+        <div class="action-row" style="margin-top:10px;">
+          <button class="btn-primary" id="loadAiNewsBtn" style="flex:1;">🤖 Загрузить ИИ-новости</button>
+          <button class="btn-secondary" id="clearAiNewsBtn">Очистить</button>
+        </div>
+        <div id="aiNewsResult" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- PORTFOLIO VIEW -->
+    <section class="view" id="view-portfolio">
+      <div class="signal-card" id="portfolioSection" style="margin-bottom:8px;border-color:rgba(240,185,11,0.5);background:linear-gradient(180deg,rgba(240,185,11,0.08) 0%,var(--bg-card) 100%);">
+        <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-size:14px;font-weight:800;color:var(--gold);">💼 Мой портфель</span>
+          <button class="btn-primary green" id="addDealBtnUnified" style="font-size:12px;padding:6px 10px;">+ Добавить позицию</button>
+        </div>
+        
+        <details id="addDealForm" style="margin-bottom:10px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);padding:6px;background:var(--bg-panel);border-radius:6px;border:1px solid var(--border);">➕ Добавить купленную акцию (развернуть)</summary>
+          <div class="form-grid" style="margin-top:8px;gap:8px;">
+            <div class="field" style="flex:1;min-width:120px;">
+              <label style="font-size:11px;">Тикер (MOEX)</label>
+              <input class="input" id="dealTickerUnified" value="SBER" style="text-transform:uppercase;padding:8px 10px;font-size:13px;">
+            </div>
+            <div class="field" style="flex:1;min-width:80px;">
+              <label style="font-size:11px;">Кол-во (шт)</label>
+              <input class="input" id="dealQtyUnified" type="number" value="10" min="1" style="padding:8px 10px;font-size:13px;">
+            </div>
+            <div class="field" style="flex:1;min-width:100px;">
+              <label style="font-size:11px;">Цена покупки</label>
+              <input class="input" id="dealPriceUnified" type="number" step="0.01" placeholder="Авто" style="padding:8px 10px;font-size:13px;">
+            </div>
+            <div class="field" style="flex:1;min-width:100px;">
+              <label style="font-size:11px;">Цель продажи</label>
+              <input class="input" id="dealTargetUnified" type="number" step="0.01" placeholder="Авто" style="padding:8px 10px;font-size:13px;">
+            </div>
+            <div class="field" style="flex:1;min-width:100px;">
+              <label style="font-size:11px;">Стоп-лосс</label>
+              <input class="input" id="dealStopUnified" type="number" step="0.01" placeholder="Авто" style="padding:8px 10px;font-size:13px;">
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end;gap:6px;">
+              <button class="btn-primary green" id="saveDealBtnUnified" style="flex:1;padding:8px;font-size:12px;">Сохранить</button>
+              <button class="btn-secondary" id="cancelDealBtnUnified" style="padding:8px;font-size:12px;">Отмена</button>
+            </div>
+          </div>
+        </details>
+
+        <div class="card" id="portfolioSummaryUnified" style="display:none;margin-bottom:10px;background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;padding:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <div style="font-size:12px;color:var(--text-muted);">Чистый P&L (после комиссий)</div>
+              <div id="totalPnlUnified" class="up" style="font-size:18px;font-weight:800;">0 ₽</div>
+            </div>
+            <div style="text-align:right;font-size:11px;color:var(--text-muted);" id="portfolioMetaUnified">
+              Обновляется каждые 20 сек по MOEX
+            </div>
+          </div>
+        </div>
+
+        <div id="dealsListUnified" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="hint-text" style="text-align:center;padding:20px;">Позиций нет. Нажмите «+ Добавить позицию» или «+ Я купил» в вердикте.</div>
+        </div>
+
+        <div class="card" id="journalCardUnified" style="display:none;margin-top:10px;">
+          <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;">
+            <span>📓 Журнал закрытых сделок</span>
+            <button class="mini-btn" id="clearJournalBtnUnified" style="font-size:10.5px;padding:2px 6px;color:var(--text-muted);">Очистить</button>
+          </div>
+          <div id="journalListUnified" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section class="view" id="view-settings">
+      <div class="signal-card" id="settingsSection" style="margin-bottom:8px;border-color:rgba(168,85,247,0.4);">
+        <div class="card-title" style="font-size:14px;font-weight:800;color:#c084fc;margin-bottom:10px;">⚙️ Настройки</div>
+        
+        <details style="margin-bottom:8px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);padding:6px;background:var(--bg-panel);border-radius:6px;border:1px solid var(--border);">🔔 Уведомления и алерты</summary>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+              <span>Звуковой сигнал</span>
+              <input type="checkbox" id="cfgSoundUnified" checked>
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+              <span>Автопроверка цен (каждые 20 сек)</span>
+              <input type="checkbox" id="cfgAutoCheckUnified" checked>
+            </label>
+            <button class="btn-secondary" id="enablePushBtnUnified" style="width:100%;">Включить системные уведомления</button>
+            <button class="btn-secondary" id="testSoundBtnUnified" style="width:100%;">Проверить звук</button>
+          </div>
+        </details>
+
+        <details style="margin-bottom:8px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);padding:6px;background:var(--bg-panel);border-radius:6px;border:1px solid var(--border);">📱 Telegram бот</summary>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+            <input class="input" id="tgTokenUnified" placeholder="Bot Token" style="padding:8px 10px;font-size:13px;">
+            <input class="input" id="tgChatIdUnified" placeholder="Chat ID" style="padding:8px 10px;font-size:13px;">
+            <div class="action-row">
+              <button class="btn-primary" id="saveTgBtnUnified">Сохранить</button>
+              <button class="btn-secondary" id="testTgBtnUnified">Тест</button>
+            </div>
+          </div>
+        </details>
+
+        <details style="margin-bottom:8px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);padding:6px;background:var(--bg-panel);border-radius:6px;border:1px solid var(--border);">🤖 ИИ-новости (Gemini)</summary>
+          <div style="margin-top:8px;">
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:8px;">
+              <span>⚡ Автозагрузка ИИ при открытии</span>
+              <input type="checkbox" id="cfgAutoAiUnified" checked>
+            </label>
+            <div class="hint-text" style="margin-bottom:8px;">Новости кэшируются на 20 мин. Прогнозная линия учитывает новостной фон.</div>
+            <input class="input" id="aiUrlInputUnified" placeholder="https://script.google.com/macros/s/.../exec" style="padding:8px 10px;font-size:13px;margin-bottom:8px;">
+            <div class="action-row">
+              <button class="btn-primary" id="saveAiUrlBtnUnified">Сохранить URL</button>
+              <button class="btn-secondary" id="testAiUrlBtnUnified">Проверить ИИ</button>
+            </div>
+          </div>
+        </details>
+
+        <details style="margin-bottom:8px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);padding:6px;background:var(--bg-panel);border-radius:6px;border:1px solid var(--border);">💰 Комиссии и налоги</summary>
+          <div style="margin-top:8px;">
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <button class="pill active" id="tariffSelfBtnUnified" data-fee="0.0006" style="flex:1;text-align:center;border:1px solid var(--border);padding:6px;">Самостоятельный (0.06%)</button>
+              <button class="pill" id="tariffInvBtnUnified" data-fee="0.003" style="flex:1;text-align:center;border:1px solid var(--border);padding:6px;">Инвестиционный (0.3%)</button>
+            </div>
+            <div class="hint-text">Налог 13% / 15% (НДФЛ) считается автоматически при закрытии сделки.</div>
+          </div>
+        </details>
+
+        <details style="margin-bottom:8px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);padding:6px;background:var(--bg-panel);border-radius:6px;border:1px solid var(--border);">📱 Установка как приложение</summary>
+          <div class="hint-text" style="margin-top:8px;margin-bottom:10px;">
+            Нажмите кнопку ниже, чтобы скрыть панель браузера. Для иконки на главном экране используйте меню браузера → <b>«Добавить на главный экран»</b>.
+          </div>
+          <button class="btn-primary" id="fsBtnBigUnified" style="width:100%;">⛶ На весь экран</button>
+        </details>
+      </div>
+    </section>
+
   </main>
 
 
@@ -5279,14 +5450,54 @@ function renderDeals() {
   $('portfolioMeta').textContent = `Комиссии за вход+выход: −${totalFees.toFixed(2)} ₽` + (totalTax > 0 ? ` · НДФЛ 13%: −${totalTax.toFixed(2)} ₽` : '');
 }
 
+// === Signals View Renderer ===
+function renderSignalsView() {
+  const container = $('scanResults');
+  if (!container) return;
+  if (!lastScannerResults?.length) {
+    container.innerHTML = '<div class="hint-text" style="text-align:center;padding:20px;">Нажмите «🔄 Сканировать» для поиска сигналов.</div>';
+    return;
+  }
+  container.innerHTML = lastScannerResults.map(r => {
+    const cls = r.sig.verdict === 'BUY' ? 'up' : r.sig.verdict === 'SELL' ? 'down' : 'neutral';
+    const label = r.sig.verdict === 'BUY' ? 'ПОКУПАТЬ' : r.sig.verdict === 'SELL' ? 'ПРОДАВАТЬ' : 'ДЕРЖАТЬ';
+    return `<div class="card" style="padding:10px;border-left:3px solid ${cls === 'up' ? 'var(--green)' : cls === 'down' ? 'var(--red)' : 'var(--gold)'};">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <b>${r.secid} (${r.board})</b>
+        <span class="verdict-badge ${cls}" style="font-size:11px;padding:2px 8px;">${label} ${r.sig.confidence}%</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${r.sig.reason.substring(0, 200)}</div>
+      <div style="font-size:10px;color:var(--gold);margin-top:4px;">ТФ: ${r.tfLabel} | Цена: ${fmtPrice(r.price)} | RSI: ${r.sig.rsi.toFixed(1)}</div>
+    </div>`;
+  }).join('');
+}
+
+// === Settings View Renderer ===
+function renderSettingsView() {
+  // Load saved settings into UI
+  const cfg = JSON.parse(localStorage.getItem('sberSignalConfig') || '{}');
+  if ($('cfgSoundUnified')) $('cfgSoundUnified').checked = cfg.sound !== false;
+  if ($('cfgAutoCheckUnified')) $('cfgAutoCheckUnified').checked = cfg.autoCheck !== false;
+  if ($('cfgAutoAiUnified')) $('cfgAutoAiUnified').checked = cfg.autoAi !== false;
+  if ($('tgTokenUnified')) $('tgTokenUnified').value = cfg.tgToken || '';
+  if ($('tgChatIdUnified')) $('tgChatIdUnified').value = cfg.tgChatId || '';
+  if ($('aiUrlInputUnified')) $('aiUrlInputUnified').value = cfg.aiUrl || '';
+  // Tariff
+  const fee = cfg.fee || 0.0006;
+  if ($('tariffSelfBtnUnified')) $('tariffSelfBtnUnified').classList.toggle('active', fee === 0.0006);
+  if ($('tariffInvBtnUnified')) $('tariffInvBtnUnified').classList.toggle('active', fee === 0.003);
+}
+
 // === Navigation & Events ===
 function switchView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   $('view-' + name).classList.add('active');
   document.querySelector(`.nav-btn[data-view="${name}"]`).classList.add('active');
-  if (name === 'consensus') setTimeout(drawChart, 30);
-  if (name === 'deals') renderDeals();
+  if (name === 'chart') { setTimeout(drawChart, 30); renderUnifiedConsensusCard(); renderUnifiedAnalysisWindow(); }
+  if (name === 'portfolio') renderPortfolioUnified();
+  if (name === 'signals') renderSignalsView();
+  if (name === 'settings') renderSettingsView();
 }
 
 document.querySelectorAll('.nav-btn').forEach(btn => {
