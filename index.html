@@ -1727,7 +1727,7 @@ const state = {
   alertedDeals: {},
   aiCache: safeJson(safeStorage.get('ss_ai_cache'), {}),
   aiInFlight: {},
-  cfg: Object.assign({sound:true,autoCheck:true,autoAi:true,tgToken:'8801939067:AAEmpCK1Ty5lTiVJuTHpbatvMiNgynsT4Dg',tgChatId:'1616263818',aiUrl:'https://script.google.com/macros/s/AKfycbzsMwWnYhmbsf4KXo0s6UQ8bQpFKlEDq6Vq9u_TfrXiEQut5BIZxNhxoD1B_bE_iLOGBw/exec',feeRate:0.0006,useTax:true,minProfitPct:0.8,trailDropPct:0.35}, safeJson(safeStorage.get('ss_cfg'), {}))
+  cfg: Object.assign({sound:true,autoCheck:true,autoAi:true,tgToken:'',tgChatId:'',aiUrl:'',feeRate:0.0006,useTax:true,minProfitPct:0.8,trailDropPct:0.35}, safeJson(safeStorage.get('ss_cfg'), {}))
 };
 
 // === Helpers ===
@@ -5829,9 +5829,9 @@ $('dealsList').addEventListener('click', e => {
 
 $('cfgSound').checked = state.cfg.sound;
 $('cfgAutoCheck').checked = state.cfg.autoCheck;
-if (!state.cfg.tgToken) state.cfg.tgToken = '8801939067:AAEmpCK1Ty5lTiVJuTHpbatvMiNgynsT4Dg';
-if (!state.cfg.tgChatId) state.cfg.tgChatId = '1616263818';
-if (!state.cfg.aiUrl) state.cfg.aiUrl = 'https://script.google.com/macros/s/AKfycbzsMwWnYhmbsf4KXo0s6UQ8bQpFKlEDq6Vq9u_TfrXiEQut5BIZxNhxoD1B_bE_iLOGBw/exec';
+if (!state.cfg.tgToken) state.cfg.tgToken = '';
+if (!state.cfg.tgChatId) state.cfg.tgChatId = '';
+if (!state.cfg.aiUrl) state.cfg.aiUrl = '';
 $('tgToken').value = state.cfg.tgToken;
 $('tgChatId').value = state.cfg.tgChatId;
 $('aiUrlInput').value = state.cfg.aiUrl;
