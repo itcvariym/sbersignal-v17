@@ -51,7 +51,7 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
 
     companion object {
-        private const val DEFAULT_GEMINI_KEY = """"
+        private const val DEFAULT_GEMINI_KEY = ""
     }
 
     sealed class DesktopItem {
